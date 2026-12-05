@@ -1,0 +1,47 @@
+project:
+  name: Agenda Éther
+  description: Agenda e inscrições para eventos de Éther em três lojas.
+  created: "2026-12-05"
+  fire_version: "0.1.8"
+workspace:
+  type: greenfield
+  structure: monolith
+  autonomy_bias: balanced
+intents:
+  - id: agenda-ether
+    title: Agenda Éther
+    status: in_progress
+    work_items:
+      - id: base
+        title: Base do app e das lojas
+        status: pending
+        complexity: medium
+        mode: confirm
+        depends_on: []
+      - id: acesso
+        title: Acesso dos representantes
+        status: pending
+        complexity: high
+        mode: validate
+        depends_on: [base]
+      - id: recorrencia
+        title: Painel e recorrência das etapas
+        status: pending
+        complexity: high
+        mode: validate
+        depends_on: [acesso]
+      - id: inscricoes
+        title: Home, páginas das lojas e inscrições
+        status: pending
+        complexity: high
+        mode: validate
+        depends_on: [recorrencia]
+      - id: whatsapp
+        title: Texto para WhatsApp
+        status: pending
+        complexity: medium
+        mode: confirm
+        depends_on: [inscricoes]
+runs:
+  active: []
+  completed: []
