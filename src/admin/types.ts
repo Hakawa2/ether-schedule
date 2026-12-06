@@ -24,11 +24,12 @@ export interface AdminStore {
 }
 
 export interface Representative {
+  id: string
   name: string
   email: string
   phone: string
   store: string | null
-  status: 'pending' | 'sent' | 'failed' | 'active'
+  status: 'pending' | 'sent' | 'failed' | 'active' | 'removing'
 }
 
 export interface Directory {

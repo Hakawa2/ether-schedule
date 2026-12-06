@@ -28,18 +28,22 @@ intents:
           - base
       - id: recorrencia
         title: Cadastro e recorrência de eventos em /admin
-        status: pending
+        status: completed
         complexity: high
         mode: validate
         depends_on:
           - acesso
+        run_id: run-ether-schedule-004
+        completed_at: 2026-12-06T02:50:36.309Z
       - id: inscricoes
         title: Home, páginas das lojas e inscrições
-        status: pending
+        status: completed
         complexity: high
         mode: validate
         depends_on:
           - recorrencia
+        run_id: run-ether-schedule-005
+        completed_at: 2026-12-06T03:01:35.170Z
       - id: whatsapp
         title: Texto para WhatsApp
         status: pending
@@ -47,6 +51,43 @@ intents:
         mode: confirm
         depends_on:
           - inscricoes
+  - id: gestao-de-representantes
+    title: Gestão de acesso de representantes
+    status: pending
+    work_items:
+      - id: primeiro-acesso-por-codigo
+        title: Primeiro acesso de representante por código
+        status: completed
+        complexity: high
+        mode: validate
+        depends_on: []
+        run_id: run-ether-schedule-002
+        completed_at: 2026-12-06T02:37:04.937Z
+      - id: excluir-representante
+        title: Exclusão de representante pelo superusuário
+        status: completed
+        complexity: high
+        mode: validate
+        depends_on:
+          - primeiro-acesso-por-codigo
+        run_id: run-ether-schedule-003
+        completed_at: 2026-12-06T02:42:54.190Z
+  - id: experiencia-das-lojas
+    title: Cadastro e perfil das lojas
+    status: pending
+    work_items:
+      - id: replicar-horarios
+        title: Replicar horários de funcionamento
+        status: pending
+        complexity: medium
+        mode: confirm
+        depends_on: []
+      - id: perfil-e-previa-da-loja
+        title: Prévia e personalização do perfil da loja
+        status: pending
+        complexity: high
+        mode: validate
+        depends_on: []
 runs:
   active:
     - id: run-ether-schedule-001
@@ -61,4 +102,36 @@ runs:
           current_checkpoint: plan
       current_item: acesso
       started: 2026-12-06T01:57:05.268Z
-  completed: []
+  completed:
+    - id: run-ether-schedule-002
+      scope: single
+      work_items:
+        - id: primeiro-acesso-por-codigo
+          intent: gestao-de-representantes
+          mode: validate
+      started: 2026-12-06T02:30:59.953Z
+      completed: 2026-12-06T02:37:04.937Z
+    - id: run-ether-schedule-003
+      scope: single
+      work_items:
+        - id: excluir-representante
+          intent: gestao-de-representantes
+          mode: validate
+      started: 2026-12-06T02:38:23.546Z
+      completed: 2026-12-06T02:42:54.190Z
+    - id: run-ether-schedule-004
+      scope: single
+      work_items:
+        - id: recorrencia
+          intent: agenda-ether
+          mode: validate
+      started: 2026-12-06T02:44:26.306Z
+      completed: 2026-12-06T02:50:36.309Z
+    - id: run-ether-schedule-005
+      scope: single
+      work_items:
+        - id: inscricoes
+          intent: agenda-ether
+          mode: validate
+      started: 2026-12-06T02:54:18.203Z
+      completed: 2026-12-06T03:01:35.170Z

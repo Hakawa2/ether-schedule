@@ -17,6 +17,7 @@ status: partial
 | Supabase remoto com chave pública | Catálogo retornou 200. Leitura de telefone e endereço, listagem administrativa e chamada de convite sem sessão retornaram 401. |
 | Provisionamento do master | O banco remoto confirmou `haka@ether.com.br` com e-mail confirmado, senha definida e perfil `master` de nome `haka`. |
 | Login real do master | A autenticação por senha, a leitura do perfil e a listagem administrativa passaram no Supabase remoto. A sessão de teste foi encerrada. |
+| Loja do master e primeiro login | O Postgres local confirmou rascunho, publicação, upload e isolamento de lojas para o master. O Chromium simulou envio do link, bloqueio de conta com senha e definição da primeira senha. A migration foi conferida no Supabase remoto. |
 | Entrega de convite | Pendente de teste com SMTP e URL de retorno permitida. |
 
 Os testes locais de Postgres usaram tabelas de Auth e Storage representativas. A cobertura em porcentagem não foi medida.

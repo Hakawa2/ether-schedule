@@ -4,9 +4,12 @@ title: Home, páginas das lojas e inscrições
 intent: agenda-ether
 complexity: high
 mode: validate
-status: pending
-depends_on: [recorrencia]
+status: completed
+depends_on:
+  - recorrencia
 created: 2026-12-05
+run_id: run-ether-schedule-005
+completed_at: 2026-12-06T03:01:35.170Z
 ---
 
 # Work Item: Home, páginas das lojas e inscrições

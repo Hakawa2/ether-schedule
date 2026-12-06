@@ -5,12 +5,10 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Informe a senha.'),
 })
 
-export const passwordSchema = z.object({
-  password: z.string().min(1, 'Informe a senha.'),
-  confirmation: z.string().min(1, 'Confirme a senha.'),
-}).refine(({ password, confirmation }) => password === confirmation, {
-  path: ['confirmation'],
-  error: 'As senhas devem ser iguais.',
+export const firstLoginSchema = loginSchema.extend({
+  email: loginSchema.shape.email.refine((email) => email.endsWith('@ether.com.br'), 'Informe o e-mail cadastrado.'),
+  code: z.string().trim().toUpperCase().regex(/^[A-HJ-NP-Z2-9]{6}$/, 'Informe o código de seis caracteres.'),
+  password: loginSchema.shape.password.max(256, 'A senha é muito longa.'),
 })
 
 export const inviteSchema = z.object({

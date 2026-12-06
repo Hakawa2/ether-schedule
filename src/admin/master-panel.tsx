@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { FunctionsHttpError } from '@supabase/supabase-js'
 import type { AppClient } from '@/lib/supabase'
-import { MailPlus } from 'lucide-react'
+import { UserPlus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
@@ -9,38 +8,50 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { FieldGroup } from '@/components/ui/field'
 import { FormField, FormNotice } from './form-field'
 import { inviteSchema, weekdays } from './schemas'
-import type { Directory } from './types'
+import type { Directory, Representative } from './types'
+import { representativeRequest } from './representative-request'
+import { RemoveRepresentativeDialog } from './remove-representative-dialog'
 
-const statuses = { pending: 'Pendente', sent: 'Convite enviado', failed: 'Falha no envio', active: 'Ativo' }
+const statuses = { pending: 'Aguardando primeiro acesso', sent: 'Aguardando primeiro acesso', failed: 'Código necessário', active: 'Ativo', removing: 'Acesso revogado · exclusão pendente' }
 
-async function sendInvite(client: AppClient, body: object) {
-  const { error } = await client.functions.invoke('manage-representatives', { body })
-  if (error instanceof FunctionsHttpError) {
-    const result = await error.context.json().catch(() => null)
-    if (typeof result?.error === 'string') return result.error
+function AccessCode({ code }: { code: string }) {
+  const [feedback, setFeedback] = useState('')
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(code)
+      setFeedback('Código copiado.')
+    } catch {
+      setFeedback('Copie o código manualmente.')
+    }
   }
-  return error ? 'Não foi possível enviar o convite. Tente novamente.' : null
+  return (
+    <div className="flex flex-col items-start gap-2 rounded-lg border p-3">
+      <p className="text-sm">Compartilhe o código com o representante. Ele vale por 24 horas.</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <code className="text-lg font-semibold tracking-widest">{code}</code>
+        <Button type="button" size="sm" variant="outline" onClick={() => void copy()}>Copiar código</Button>
+      </div>
+      {feedback && <p role="status" className="text-sm text-muted-foreground">{feedback}</p>}
+    </div>
+  )
 }
 
-function InviteForm({ client, onChange }: { client: AppClient; onChange: () => void }) {
+function RegisterRepresentativeForm({ client, onRegistered }: {
+  client: AppClient; onRegistered: (email: string, code: string) => void
+}) {
   const { register, handleSubmit, reset, setError, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(inviteSchema),
     defaultValues: { name: '', identifier: '', phone: '' },
   })
-  const [sent, setSent] = useState(false)
-
   const submit = handleSubmit(async ({ name, identifier, phone }) => {
-    setSent(false)
-    try {
-      const error = await sendInvite(client, { action: 'invite', name, email: identifier + '@ether.com.br', phone })
-      if (error) setError('root', { message: error })
-      else {
-        reset()
-        setSent(true)
-      }
-      onChange()
-    } catch {
-      setError('root', { message: 'Não foi possível conectar. Tente novamente.' })
+    const email = identifier + '@ether.com.br'
+    const result = await representativeRequest<{ code: string }>(client, {
+      action: 'register', name, email, phone,
+    })
+    if (result.error !== undefined) setError('root', { message: result.error })
+    else {
+      reset()
+      onRegistered(email, result.data.code)
     }
   })
 
@@ -57,9 +68,8 @@ function InviteForm({ client, onChange }: { client: AppClient; onChange: () => v
             <FormField label="Telefone" required type="tel" autoComplete="tel"
               {...register('phone')} error={errors.phone?.message} />
             {errors.root?.message && <FormNotice error>{errors.root.message}</FormNotice>}
-            {sent && <FormNotice>Convite enviado.</FormNotice>}
             <Button type="submit" disabled={isSubmitting}>
-              <MailPlus data-icon="inline-start" /> {isSubmitting ? 'Enviando…' : 'Enviar convite'}
+              <UserPlus data-icon="inline-start" /> {isSubmitting ? 'Cadastrando…' : 'Cadastrar e gerar código'}
             </Button>
           </FieldGroup>
         </form>
@@ -68,16 +78,14 @@ function InviteForm({ client, onChange }: { client: AppClient; onChange: () => v
   )
 }
 
-export function EventsPanel() {
-  return <Card><CardContent><FormNotice>Os eventos estarão disponíveis após a integração de recorrência.</FormNotice></CardContent></Card>
-}
-
 export function MasterPanel({ client, section }: { client: AppClient; section: 'stores' | 'representatives' }) {
   const [directory, setDirectory] = useState<Directory>()
   const [loadError, setLoadError] = useState(false)
   const [revision, setRevision] = useState(0)
-  const [resending, setResending] = useState<string>()
-  const [feedback, setFeedback] = useState<{ error: boolean; message: string }>()
+  const [issuing, setIssuing] = useState<string>()
+  const [issueError, setIssueError] = useState<string>()
+  const [removedName, setRemovedName] = useState<string>()
+  const [issuedCode, setIssuedCode] = useState<{ email: string; code: string }>()
   const refresh = () => setRevision((current) => current + 1)
 
   useEffect(() => {
@@ -95,18 +103,28 @@ export function MasterPanel({ client, section }: { client: AppClient; section: '
     return () => controller.abort()
   }, [client, revision])
 
-  async function resend(email: string) {
-    setFeedback(undefined)
-    setResending(email)
+  async function reissue(email: string) {
+    setIssueError(undefined)
+    setIssuedCode(undefined)
+    setIssuing(email)
     try {
-      const error = await sendInvite(client, { action: 'resend', email })
-      setFeedback({ error: !!error, message: error ?? 'Convite reenviado.' })
+      const result = await representativeRequest<{ code: string }>(client, { action: 'reissue', email })
+      if (result.error !== undefined) setIssueError(result.error)
+      else setIssuedCode({ email, code: result.data.code })
       refresh()
-    } catch {
-      setFeedback({ error: true, message: 'Não foi possível conectar. Tente novamente.' })
     } finally {
-      setResending(undefined)
+      setIssuing(undefined)
     }
+  }
+
+  function representativeRemoved(person: Representative) {
+    setIssuedCode((current) => current?.email === person.email ? undefined : current)
+    setDirectory((current) => current && {
+      ...current,
+      representatives: current.representatives.filter((representative) => representative.id !== person.id),
+    })
+    setRemovedName(person.name)
+    refresh()
   }
 
   return (
@@ -117,7 +135,12 @@ export function MasterPanel({ client, section }: { client: AppClient; section: '
           {loadError && <><FormNotice error>Não foi possível carregar o cadastro.</FormNotice>
             <Button variant="outline" onClick={refresh} className="self-start">Tentar novamente</Button></>}
           {!directory && !loadError && <p role="status" className="text-sm text-muted-foreground">Carregando…</p>}
-          {feedback && <FormNotice error={feedback.error}>{feedback.message}</FormNotice>}
+          {issueError && <FormNotice error>{issueError}</FormNotice>}
+          {section === 'representatives' && removedName && <FormNotice>{removedName} foi excluído do painel.</FormNotice>}
+          {section === 'representatives' && issuedCode && <div className="flex flex-col gap-2">
+            <p className="break-all text-sm font-medium">{issuedCode.email}</p>
+            <AccessCode key={issuedCode.code} code={issuedCode.code} />
+          </div>}
           {section === 'stores' && directory && (
             directory.stores.length ? <div className="divide-y">
               {directory.stores.map((store) => {
@@ -130,7 +153,7 @@ export function MasterPanel({ client, section }: { client: AppClient; section: '
                       {store.published ? 'Publicada' : 'Rascunho'}
                     </span></summary>
                     <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[8rem_1fr]">
-                      <dt className="text-muted-foreground">Representante</dt><dd>{store.representative ?? 'Sem vínculo'}</dd>
+                      <dt className="text-muted-foreground">Responsável</dt><dd>{store.representative ?? 'Sem vínculo'}</dd>
                       <dt className="text-muted-foreground">Slug</dt><dd className="break-all">{store.slug}</dd>
                       <dt className="text-muted-foreground">Endereço</dt><dd>{store.address || '—'}</dd>
                       <dt className="text-muted-foreground">Telefone</dt><dd>{store.phone || '—'}</dd>
@@ -160,23 +183,35 @@ export function MasterPanel({ client, section }: { client: AppClient; section: '
           {section === 'representatives' && directory && (
             directory.representatives.length ? <ul className="divide-y">
               {directory.representatives.map((person) => (
-                <li key={person.email} className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0 last:pb-0">
+                <li key={person.id} className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0 last:pb-0">
                   <div className="min-w-0">
                     <p className="font-medium">{person.name}</p>
                     <p className="break-all text-sm text-muted-foreground">{person.email} · {person.phone}</p>
                     <p className="mt-1 text-sm">{statuses[person.status]} · {person.store ?? 'Sem loja vinculada'}</p>
                   </div>
-                  {person.status !== 'active' && <Button variant="outline" size="sm" disabled={!!resending}
-                    onClick={() => void resend(person.email)}>
-                    {resending === person.email ? 'Enviando…' : 'Reenviar convite'}
-                  </Button>}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {person.status !== 'active' && person.status !== 'removing' &&
+                      <Button variant="outline" size="sm" disabled={!!issuing} onClick={() => void reissue(person.email)}>
+                        {issuing === person.email ? 'Gerando…' : 'Gerar novo código'}
+                      </Button>}
+                    <RemoveRepresentativeDialog client={client} person={person}
+                      onRemoved={() => representativeRemoved(person)}
+                      onRetryNeeded={() => {
+                        setIssuedCode((current) => current?.email === person.email ? undefined : current)
+                        refresh()
+                      }} />
+                  </div>
                 </li>
               ))}
             </ul> : <p className="text-sm text-muted-foreground">Nenhum representante cadastrado.</p>
           )}
         </CardContent>
       </Card>
-      {section === 'representatives' && <InviteForm client={client} onChange={refresh} />}
+      {section === 'representatives' && <RegisterRepresentativeForm client={client} onRegistered={(email, code) => {
+        setIssueError(undefined)
+        setIssuedCode({ email, code })
+        refresh()
+      }} />}
     </div>
   )
 }

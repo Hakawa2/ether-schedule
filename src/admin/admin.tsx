@@ -3,9 +3,10 @@ import { useEffect, useState, type MouseEvent } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { supabase } from '@/lib/supabase'
-import { AuthLayout, LoginForm, PasswordForm } from './auth-forms'
+import { AuthLayout, LoginForm, passwordExistsMessage, passwordSetupPath } from './auth-forms'
 import { FormNotice } from './form-field'
-import { EventsPanel, MasterPanel } from './master-panel'
+import { MasterPanel } from './master-panel'
+import { EventsPanel } from './events-panel'
 import { StoreForm } from './store-form'
 import type { AdminStore, Profile } from './types'
 
@@ -13,7 +14,6 @@ type Access = { state: 'checking' } |
   { state: 'denied' | 'error'; accountId: string } |
   { state: 'ready'; profile: Profile; store: AdminStore | null }
 
-const setupPath = '/admin/definir-senha'
 const invitationError = new URLSearchParams(window.location.hash.slice(1)).has('error') ||
   new URLSearchParams(window.location.search).has('error')
 
@@ -29,7 +29,7 @@ export function Admin() {
   const [signOutError, setSignOutError] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const [path, setPath] = useState(getAdminPath)
-  const isSetup = path === setupPath
+  const isSetup = path === passwordSetupPath
 
   useEffect(() => {
     const restorePath = () => setPath(getAdminPath())
@@ -78,7 +78,7 @@ export function Admin() {
           return
         }
         let store: AdminStore | null = null
-        if (profile.role === 'representatives' && profile.ready) {
+        if (profile.ready) {
           const result = await client.rpc('admin_store').abortSignal(controller.signal)
           if (controller.signal.aborted) return
           if (result.error) {
@@ -110,13 +110,6 @@ export function Admin() {
     }
   }
 
-  function passwordSaved() {
-    setAccess({ state: 'checking' })
-    window.history.replaceState(null, '', '/admin')
-    setPath('/admin')
-    setVersion((current) => current + 1)
-  }
-
   const ready = access.state === 'ready' && access.profile.id === accountId ? access : null
   const needsStore = ready?.profile.role === 'representatives' && ready.profile.ready && !ready.store?.completed
 
@@ -129,7 +122,7 @@ export function Admin() {
   let content
   if (!client || accountId === null) {
     content = <AuthLayout><LoginForm client={client} message={(isSetup || invitationError) && !accountId
-      ? 'Este link está indisponível. Você pode entrar com sua senha ou pedir um novo convite.' : undefined} /></AuthLayout>
+      ? 'Use Primeiro login com o código fornecido pelo administrador ou entre com sua senha.' : undefined} /></AuthLayout>
   } else if ((access.state === 'denied' || access.state === 'error') && access.accountId === accountId) {
     content = <AuthLayout><div className="flex w-full max-w-md flex-col gap-4">
       <FormNotice error>{access.state === 'denied' ? 'Sua conta não tem acesso ao painel administrativo.'
@@ -144,22 +137,36 @@ export function Admin() {
     content = <AuthLayout><p role="status" className="text-muted-foreground">Verificando acesso…</p></AuthLayout>
   } else if (isSetup && invitationError) {
     content = <AuthLayout><div className="flex w-full max-w-md flex-col gap-4">
-      <FormNotice error>Este link está indisponível. Solicite um novo convite ao administrador.</FormNotice>
+      <FormNotice error>Peça um código ao administrador para usar a opção Primeiro login.</FormNotice>
       <a href="/admin" className={buttonVariants({ variant: 'outline' })}>Voltar ao painel</a>
     </div></AuthLayout>
-  } else if (ready.profile.role === 'representatives' && (isSetup || !ready.profile.ready)) {
-    content = <AuthLayout><PasswordForm client={client} onDone={passwordSaved} /></AuthLayout>
+  } else if (isSetup && ready.profile.ready) {
+    content = <AuthLayout><div className="flex w-full max-w-md flex-col gap-4">
+      <FormNotice error>{passwordExistsMessage}</FormNotice>
+      {signOutError && <FormNotice error>Não foi possível sair. Tente novamente.</FormNotice>}
+      <Button disabled={signingOut} variant="outline" onClick={() => void signOut()}>Voltar ao login</Button>
+    </div></AuthLayout>
+  } else if (ready.profile.role === 'representatives' && !ready.profile.ready) {
+    content = <AuthLayout><div className="flex w-full max-w-md flex-col gap-4">
+      <FormNotice>Volte ao login e use o código fornecido pelo administrador para definir a senha.</FormNotice>
+      {signOutError && <FormNotice error>Não foi possível sair. Tente novamente.</FormNotice>}
+      <Button disabled={signingOut} variant="outline" onClick={() => void signOut()}>Voltar ao login</Button>
+    </div></AuthLayout>
   } else {
     const master = ready.profile.role === 'master'
     const completed = !!ready.store?.completed
     const nav = [
       { href: '/admin', label: master ? 'Lojas' : 'Minha loja', icon: Store },
-      ...(master ? [{ href: '/admin/representantes', label: 'Representantes', icon: UsersRound }] : []),
+      ...(master ? [
+        { href: '/admin/minha-loja', label: 'Minha loja', icon: Store },
+        { href: '/admin/representantes', label: 'Representantes', icon: UsersRound },
+      ] : []),
       ...(master || completed ? [{ href: '/admin/eventos', label: 'Eventos', icon: CalendarDays }] : []),
     ]
     const current = nav.find((item) => item.href === path) ?? nav[0]
     const events = current.href === '/admin/eventos'
     const representatives = current.href === '/admin/representantes'
+    const ownStore = !master || current.href === '/admin/minha-loja'
 
     content = <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr]">
       <aside className="flex flex-col gap-5 border-b bg-card p-5 lg:sticky lg:top-0 lg:h-dvh lg:border-r lg:border-b-0">
@@ -185,13 +192,13 @@ export function Admin() {
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-5 sm:p-8 lg:p-12">
         <header>
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            {master || events ? current.label : completed ? ready.store?.name : 'Cadastro da loja'}
+            {!ownStore || events ? current.label : completed ? ready.store?.name : 'Cadastro da loja'}
           </h1>
-          {!master && !completed && <p className="mt-2 text-sm text-muted-foreground">
+          {ownStore && !events && !completed && <p className="mt-2 text-sm text-muted-foreground">
             Conclua o cadastro para publicar sua loja e liberar o acesso aos eventos.
           </p>}
         </header>
-        {events ? <EventsPanel /> : master
+        {events ? <EventsPanel client={client} master={master} store={ready.store} /> : !ownStore
           ? <MasterPanel client={client} section={representatives ? 'representatives' : 'stores'} />
           : <StoreForm client={client} store={ready.store} onSaved={(store) => {
             setAccess((previous) => previous.state === 'ready' && previous.profile.id === accountId

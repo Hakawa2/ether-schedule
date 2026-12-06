@@ -1,12 +1,14 @@
 import type { AppClient } from '@/lib/supabase'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeft, ArrowRight, CalendarDays } from 'lucide-react'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { FieldGroup } from '@/components/ui/field'
-import { loginSchema, passwordSchema } from './schemas'
+import { firstLoginSchema, loginSchema } from './schemas'
 import { FormField, FormNotice } from './form-field'
+import { representativeRequest } from './representative-request'
 
 export function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -27,7 +29,27 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
   )
 }
 
+export const passwordSetupPath = '/admin/definir-senha'
+export const passwordExistsMessage = 'Esta conta já possui senha. Entre com seu e-mail e senha.'
+
 export function LoginForm({ client, message }: { client: AppClient | null; message?: string }) {
+  const [firstLogin, setFirstLogin] = useState(false)
+  const [activated, setActivated] = useState(false)
+
+  return firstLogin
+    ? <FirstLoginForm client={client} onBack={() => setFirstLogin(false)} onDone={() => {
+      setActivated(true)
+      setFirstLogin(false)
+    }} />
+    : <SignInForm client={client} message={message} activated={activated} onFirstLogin={() => setFirstLogin(true)} />
+}
+
+function SignInForm({ client, message, activated, onFirstLogin }: {
+  client: AppClient | null
+  message?: string
+  activated: boolean
+  onFirstLogin: () => void
+}) {
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '' },
@@ -53,6 +75,7 @@ export function LoginForm({ client, message }: { client: AppClient | null; messa
         <form noValidate onSubmit={submit}>
           <FieldGroup>
             {(errors.root?.message || message) && <FormNotice error>{errors.root?.message ?? message}</FormNotice>}
+            {activated && <FormNotice>Senha definida. Entre com seu e-mail e senha.</FormNotice>}
             {!client && <FormNotice>O acesso ao painel ainda não foi configurado.</FormNotice>}
             <FormField label="E-mail" type="email" autoComplete="username" required
               error={errors.email?.message} {...register('email')} />
@@ -63,44 +86,50 @@ export function LoginForm({ client, message }: { client: AppClient | null; messa
             </Button>
           </FieldGroup>
         </form>
+        <Button type="button" variant="outline" className="mt-3 w-full"
+          disabled={!client || isSubmitting} onClick={onFirstLogin}>Primeiro login</Button>
       </CardContent>
     </Card>
   )
 }
 
-export function PasswordForm({ client, onDone }: { client: AppClient; onDone: () => void }) {
+function FirstLoginForm({ client, onBack, onDone }: {
+  client: AppClient | null; onBack: () => void; onDone: () => void
+}) {
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm({
-    resolver: zodResolver(passwordSchema),
-    defaultValues: { password: '', confirmation: '' },
+    resolver: zodResolver(firstLoginSchema),
+    defaultValues: { email: '', code: '', password: '' },
   })
 
-  const submit = handleSubmit(async ({ password }) => {
-    try {
-      const { error } = await client.auth.updateUser({ password })
-      if (!error) onDone()
-      else setError('root', { message: 'Não foi possível definir a senha. Confira a política de senha ou solicite um novo convite.' })
-    } catch {
-      setError('root', { message: 'Não foi possível conectar. Tente novamente.' })
-    }
+  const submit = handleSubmit(async (values) => {
+    if (!client) return
+    const result = await representativeRequest<{ ok: true }>(client, { action: 'activate', ...values })
+    if (result.error) setError('root', { message: result.error })
+    else onDone()
   })
 
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
-        <CardTitle className="text-2xl"><h1>Definir senha</h1></CardTitle>
-        <CardDescription>Use esta senha junto com seu e-mail para entrar no painel.</CardDescription>
+        <CardTitle className="text-2xl"><h1>Primeiro login</h1></CardTitle>
+        <CardDescription>Use o código recebido do administrador para definir sua senha.</CardDescription>
       </CardHeader>
       <CardContent>
         <form noValidate onSubmit={submit}>
           <FieldGroup>
-            {errors.root?.message && <FormNotice error>{errors.root.message}</FormNotice>}
+            <FormField label="E-mail" type="email" autoComplete="username" required
+              error={errors.email?.message} {...register('email')} />
+            <FormField label="Código de acesso" autoComplete="one-time-code" autoCapitalize="characters"
+              spellCheck={false} maxLength={6} required error={errors.code?.message} {...register('code')} />
             <FormField label="Nova senha" type="password" autoComplete="new-password" required
               error={errors.password?.message} {...register('password')} />
-            <FormField label="Confirmar senha" type="password" autoComplete="new-password" required
-              error={errors.confirmation?.message} {...register('confirmation')} />
-            <Button type="submit" disabled={isSubmitting}>{isSubmitting ? 'Salvando…' : 'Salvar senha'}</Button>
+            {errors.root?.message && <FormNotice error>{errors.root.message}</FormNotice>}
+            <Button type="submit" disabled={!client || isSubmitting}>
+              {isSubmitting ? 'Salvando…' : 'Definir senha'}
+            </Button>
           </FieldGroup>
         </form>
+        <Button type="button" variant="ghost" disabled={isSubmitting} className="mt-3" onClick={onBack}>Voltar ao login</Button>
       </CardContent>
     </Card>
   )
