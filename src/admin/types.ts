@@ -1,0 +1,37 @@
+import type { StoreValues } from './schemas'
+
+export interface Profile {
+  id: string
+  name: string
+  role: 'master' | 'representatives'
+  ready: boolean
+}
+
+export interface AdminStore {
+  id: string
+  name: string
+  slug: string
+  logo_url: string | null
+  address: string | null
+  phone: string | null
+  social_links: string[]
+  hours: StoreValues['hours'] | null
+  logo_path: string | null
+  banner_path: string | null
+  completed: boolean
+  revision: number
+  published: boolean
+}
+
+export interface Representative {
+  name: string
+  email: string
+  phone: string
+  store: string | null
+  status: 'pending' | 'sent' | 'failed' | 'active'
+}
+
+export interface Directory {
+  representatives: Representative[]
+  stores: (AdminStore & { representative: string | null })[]
+}

@@ -1,5 +1,12 @@
 {
   "skills": {
+    "react-hook-form": {
+      "commit": "cf93c57cac89d6fc3e4194686000411567f5caf3",
+      "computedHash": "1bf04dd22b6b89e075c1418fe864698ae9973fdd6a0a93d76c69bdd7edcacb27",
+      "skillPath": "skills/.curated/react-hook-form/SKILL.md",
+      "source": "pproenca/dot-skills",
+      "sourceType": "github"
+    },
     "shadcn": {
       "commit": "28ec0d7ad085fac9a03605318684cc8faa29917b",
       "computedHash": "4dee4ec2edcaf15a52f1a9288e35695376dfebc601a942277a96fa4eb40f1ef9",

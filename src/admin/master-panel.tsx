@@ -1,0 +1,182 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { FunctionsHttpError } from '@supabase/supabase-js'
+import type { AppClient } from '@/lib/supabase'
+import { MailPlus } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { FieldGroup } from '@/components/ui/field'
+import { FormField, FormNotice } from './form-field'
+import { inviteSchema, weekdays } from './schemas'
+import type { Directory } from './types'
+
+const statuses = { pending: 'Pendente', sent: 'Convite enviado', failed: 'Falha no envio', active: 'Ativo' }
+
+async function sendInvite(client: AppClient, body: object) {
+  const { error } = await client.functions.invoke('manage-representatives', { body })
+  if (error instanceof FunctionsHttpError) {
+    const result = await error.context.json().catch(() => null)
+    if (typeof result?.error === 'string') return result.error
+  }
+  return error ? 'Não foi possível enviar o convite. Tente novamente.' : null
+}
+
+function InviteForm({ client, onChange }: { client: AppClient; onChange: () => void }) {
+  const { register, handleSubmit, reset, setError, formState: { errors, isSubmitting } } = useForm({
+    resolver: zodResolver(inviteSchema),
+    defaultValues: { name: '', identifier: '', phone: '' },
+  })
+  const [sent, setSent] = useState(false)
+
+  const submit = handleSubmit(async ({ name, identifier, phone }) => {
+    setSent(false)
+    try {
+      const error = await sendInvite(client, { action: 'invite', name, email: identifier + '@ether.com.br', phone })
+      if (error) setError('root', { message: error })
+      else {
+        reset()
+        setSent(true)
+      }
+      onChange()
+    } catch {
+      setError('root', { message: 'Não foi possível conectar. Tente novamente.' })
+    }
+  })
+
+  return (
+    <Card>
+      <CardHeader><CardTitle>Novo representante</CardTitle></CardHeader>
+      <CardContent>
+        <form noValidate onSubmit={submit}>
+          <FieldGroup>
+            <FormField label="Nome" required autoComplete="name" {...register('name')} error={errors.name?.message} />
+            <FormField label="E-mail" required inputMode="email" autoCapitalize="none"
+              suffix={<span className="text-sm text-muted-foreground">@ether.com.br</span>}
+              {...register('identifier')} error={errors.identifier?.message} />
+            <FormField label="Telefone" required type="tel" autoComplete="tel"
+              {...register('phone')} error={errors.phone?.message} />
+            {errors.root?.message && <FormNotice error>{errors.root.message}</FormNotice>}
+            {sent && <FormNotice>Convite enviado.</FormNotice>}
+            <Button type="submit" disabled={isSubmitting}>
+              <MailPlus data-icon="inline-start" /> {isSubmitting ? 'Enviando…' : 'Enviar convite'}
+            </Button>
+          </FieldGroup>
+        </form>
+      </CardContent>
+    </Card>
+  )
+}
+
+export function EventsPanel() {
+  return <Card><CardContent><FormNotice>Os eventos estarão disponíveis após a integração de recorrência.</FormNotice></CardContent></Card>
+}
+
+export function MasterPanel({ client, section }: { client: AppClient; section: 'stores' | 'representatives' }) {
+  const [directory, setDirectory] = useState<Directory>()
+  const [loadError, setLoadError] = useState(false)
+  const [revision, setRevision] = useState(0)
+  const [resending, setResending] = useState<string>()
+  const [feedback, setFeedback] = useState<{ error: boolean; message: string }>()
+  const refresh = () => setRevision((current) => current + 1)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void (async () => {
+      try {
+        const { data, error } = await client.rpc('admin_directory').abortSignal(controller.signal)
+        if (controller.signal.aborted) return
+        setLoadError(!!error || !data)
+        if (data) setDirectory(data)
+      } catch {
+        if (!controller.signal.aborted) setLoadError(true)
+      }
+    })()
+    return () => controller.abort()
+  }, [client, revision])
+
+  async function resend(email: string) {
+    setFeedback(undefined)
+    setResending(email)
+    try {
+      const error = await sendInvite(client, { action: 'resend', email })
+      setFeedback({ error: !!error, message: error ?? 'Convite reenviado.' })
+      refresh()
+    } catch {
+      setFeedback({ error: true, message: 'Não foi possível conectar. Tente novamente.' })
+    } finally {
+      setResending(undefined)
+    }
+  }
+
+  return (
+    <div className={section === 'representatives' ? 'grid items-start gap-5 xl:grid-cols-[1fr_22rem]' : 'grid gap-5'}>
+      <Card className="min-w-0">
+        <CardHeader><CardTitle>{section === 'stores' ? 'Lojas cadastradas' : 'Representantes cadastrados'}</CardTitle></CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          {loadError && <><FormNotice error>Não foi possível carregar o cadastro.</FormNotice>
+            <Button variant="outline" onClick={refresh} className="self-start">Tentar novamente</Button></>}
+          {!directory && !loadError && <p role="status" className="text-sm text-muted-foreground">Carregando…</p>}
+          {feedback && <FormNotice error={feedback.error}>{feedback.message}</FormNotice>}
+          {section === 'stores' && directory && (
+            directory.stores.length ? <div className="divide-y">
+              {directory.stores.map((store) => {
+                const bucket = client.storage.from('store-media')
+                const logo = store.logo_path ? bucket.getPublicUrl(store.logo_path).data.publicUrl : store.logo_url
+                const banner = store.banner_path ? bucket.getPublicUrl(store.banner_path).data.publicUrl : null
+                return (
+                  <details key={store.id} className="py-4 first:pt-0 last:pb-0">
+                    <summary className="cursor-pointer font-medium">{store.name} <span className="ms-2 text-sm font-normal text-muted-foreground">
+                      {store.published ? 'Publicada' : 'Rascunho'}
+                    </span></summary>
+                    <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[8rem_1fr]">
+                      <dt className="text-muted-foreground">Representante</dt><dd>{store.representative ?? 'Sem vínculo'}</dd>
+                      <dt className="text-muted-foreground">Slug</dt><dd className="break-all">{store.slug}</dd>
+                      <dt className="text-muted-foreground">Endereço</dt><dd>{store.address || '—'}</dd>
+                      <dt className="text-muted-foreground">Telefone</dt><dd>{store.phone || '—'}</dd>
+                      {store.hours && <>
+                        <dt className="text-muted-foreground">Horários</dt>
+                        <dd>{store.hours.map((day, index) => <div key={weekdays[index]}>
+                          {weekdays[index]} · {day.closed ? 'Fechado' : `${day.opens || '—'} a ${day.closes || '—'}`}
+                        </div>)}</dd>
+                      </>}
+                      {!!store.social_links.length && <>
+                        <dt className="text-muted-foreground">Redes sociais</dt>
+                        <dd className="flex flex-col gap-1">{store.social_links.map((link, index) =>
+                          <a key={index} href={link} className="break-all text-primary underline">{link}</a>,
+                        )}</dd>
+                      </>}
+                      {(logo || banner) && <><dt className="text-muted-foreground">Imagens</dt>
+                        <dd className="flex flex-wrap gap-2">
+                          {logo && <img src={logo} alt="Logo da loja" className="h-16 max-w-full rounded-md object-contain" />}
+                          {banner && <img src={banner} alt="Banner da loja" className="h-16 max-w-full rounded-md object-contain" />}
+                        </dd></>}
+                    </dl>
+                  </details>
+                )
+              })}
+            </div> : <p className="text-sm text-muted-foreground">Nenhuma loja cadastrada.</p>
+          )}
+          {section === 'representatives' && directory && (
+            directory.representatives.length ? <ul className="divide-y">
+              {directory.representatives.map((person) => (
+                <li key={person.email} className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0 last:pb-0">
+                  <div className="min-w-0">
+                    <p className="font-medium">{person.name}</p>
+                    <p className="break-all text-sm text-muted-foreground">{person.email} · {person.phone}</p>
+                    <p className="mt-1 text-sm">{statuses[person.status]} · {person.store ?? 'Sem loja vinculada'}</p>
+                  </div>
+                  {person.status !== 'active' && <Button variant="outline" size="sm" disabled={!!resending}
+                    onClick={() => void resend(person.email)}>
+                    {resending === person.email ? 'Enviando…' : 'Reenviar convite'}
+                  </Button>}
+                </li>
+              ))}
+            </ul> : <p className="text-sm text-muted-foreground">Nenhum representante cadastrado.</p>
+          )}
+        </CardContent>
+      </Card>
+      {section === 'representatives' && <InviteForm client={client} onChange={refresh} />}
+    </div>
+  )
+}

@@ -17,7 +17,7 @@ export function App() {
       try {
         const { data, error } = await client
           .from('stores')
-          .select('id, slug, name, logo_url')
+          .select('id, slug, name, logo_url, logo_path')
           .returns<Store[]>()
           .order('name')
           .abortSignal(controller.signal)
@@ -35,8 +35,9 @@ export function App() {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-10 px-6 py-14 sm:py-20">
-      <header>
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">Agenda Éther</h1>
+        <a href="/admin" className="text-sm font-medium underline underline-offset-4">Administração</a>
       </header>
       <section aria-labelledby="lojas" className="flex flex-col gap-4">
         <h2 id="lojas" className="text-xl font-semibold">Lojas</h2>
@@ -52,18 +53,23 @@ export function App() {
         {directory.status === 'ready' && (
           directory.stores.length ? (
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {directory.stores.map((store) => (
-                <li key={store.id} className="h-full">
-                  <Card className="h-full">
-                    <CardHeader className="flex items-center gap-4">
-                      {store.logo_url && (
-                        <img src={store.logo_url} alt="" className="size-12 rounded-md object-contain" />
-                      )}
-                      <CardTitle>{store.name}</CardTitle>
-                    </CardHeader>
-                  </Card>
-                </li>
-              ))}
+              {directory.stores.map((store) => {
+                const logo = store.logo_path && supabase
+                  ? supabase.storage.from('store-media').getPublicUrl(store.logo_path).data.publicUrl
+                  : store.logo_url
+                return (
+                  <li key={store.id} className="h-full">
+                    <Card className="h-full">
+                      <CardHeader className="flex items-center gap-4">
+                        {logo && (
+                          <img src={logo} alt="" className="size-12 rounded-md object-contain" />
+                        )}
+                        <CardTitle>{store.name}</CardTitle>
+                      </CardHeader>
+                    </Card>
+                  </li>
+                )
+              })}
             </ul>
           ) : <p className="text-muted-foreground">Nenhuma loja cadastrada.</p>
         )}

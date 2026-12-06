@@ -1,6 +1,6 @@
 ---
 id: recorrencia
-title: Cadastro da loja e das etapas em /admin
+title: Cadastro e recorrência de eventos em /admin
 intent: agenda-ether
 complexity: high
 mode: validate
@@ -9,16 +9,16 @@ depends_on: [acesso]
 created: 2026-12-05
 ---
 
-# Work Item: Cadastro da loja e das etapas em /admin
+# Work Item: Cadastro e recorrência de eventos em /admin
 
 ## Description
 
-Permitir que o representante cadastre sua loja e configure as séries de eventos em `/admin`, com geração automática das próximas etapas.
+Permitir que o representante com cadastro de loja concluído configure séries de eventos em `/admin`, com geração automática das próximas etapas. Alimentar a visão de eventos do superusuário com as etapas cadastradas.
 
 ## Acceptance Criteria
 
-- [ ] No primeiro acesso, o representante sem loja cadastrada informa nome, identificador e logo. A loja fica vinculada ao representante e disponível para consulta pública.
-- [ ] O representante pode atualizar os dados da própria loja. O vínculo também é verificado nas operações diretas pela API para impedir que outro representante altere a loja ou cadastre etapas nela.
+- [ ] A criação e edição de séries e etapas exigem uma loja vinculada ao representante e com cadastro concluído, inclusive pela API.
+- [ ] A seção administrativa de eventos lista as etapas de todas as lojas para o superusuário e permite filtrar por loja.
 - [ ] Com a loja cadastrada, o representante pode criar e editar uma série quinzenal com título, frequência, data inicial, horário, descrição, preço e premiações.
 - [ ] A recorrência semanal usa 7 dias e a quinzenal usa 14, inclusive nas viradas de mês e ano.
 - [ ] Remarcar uma etapa ativa recalcula as futuras a partir da nova data, preserva o histórico e mantém a identidade das etapas para conservar suas inscrições.

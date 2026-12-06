@@ -128,3 +128,29 @@
     @apply font-sans;
     }
 }
+.admin-theme {
+    color-scheme: dark;
+    --background: #101311;
+    --foreground: #eef2ee;
+    --card: #181e19;
+    --card-foreground: var(--foreground);
+    --primary: #a9e5a7;
+    --primary-foreground: #102213;
+    --secondary: #232d25;
+    --secondary-foreground: var(--foreground);
+    --muted: #252d26;
+    --muted-foreground: #b0beb1;
+    --accent: #29372b;
+    --accent-foreground: var(--foreground);
+    --border: #344138;
+    --input: #536454;
+    --ring: #a9e5a7;
+}
+
+.admin-calendar {
+    background-image: linear-gradient(to right, var(--border) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+    background-size: calc(100% / 7) 2.5rem;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+}
