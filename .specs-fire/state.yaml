@@ -20,13 +20,13 @@ intents:
         mode: confirm
         depends_on: []
       - id: acesso
-        title: Acesso dos representantes
+        title: Login dos representantes em /admin
         status: pending
         complexity: high
         mode: validate
         depends_on: [base]
       - id: recorrencia
-        title: Painel e recorrência das etapas
+        title: Cadastro da loja e das etapas em /admin
         status: pending
         complexity: high
         mode: validate

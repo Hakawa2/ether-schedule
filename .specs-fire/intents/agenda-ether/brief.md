@@ -25,7 +25,7 @@ Os representantes montam as mensagens e mantêm as listas de presença manualmen
 - A página de cada loja exibe as etapas ativas e passadas. Etapas passadas continuam visíveis com inscrições desabilitadas.
 - Jogadores se inscrevem pelo modal com nick e e-mail, sem criar conta. Para cancelar, selecionam o próprio nick e informam o e-mail cadastrado.
 - A lista pública exibe os nicks. Os e-mails ficam restritos à operação de inscrição e validação do cancelamento.
-- Cada representante entra por link enviado ao e-mail autorizado e gerencia somente as etapas da própria loja.
+- Cada representante entra em `/admin` com e-mail e senha, cadastra sua loja e gerencia os dados e as etapas da própria loja.
 - O representante configura título, frequência, data inicial, horário, descrição, preço e premiações. O sistema gera as etapas a cada 7 dias para séries semanais e a cada 14 dias para séries quinzenais.
 - Quando o representante altera a data de uma etapa ativa, essa data vira a referência para as próximas etapas. O histórico e as inscrições existentes são preservados, sem duplicar etapas.
 - Depois da oitava inscrição, a lista continua com 9, 10 e assim por diante.
@@ -39,4 +39,4 @@ Os representantes montam as mensagens e mantêm as listas de presença manualmen
 
 ## Notes
 
-O plano adota link de acesso por e-mail para representantes. Exemplo de recorrência quinzenal: uma série que começa em 7 de dezembro tem etapas em 21 de dezembro e 4 de janeiro. Se a etapa ativa do dia 7 for remarcada para o dia 8, as próximas passam para 22 de dezembro e 5 de janeiro.
+Uma série quinzenal que começa em 7 de dezembro tem etapas em 21 de dezembro e 4 de janeiro. Se a etapa ativa do dia 7 for remarcada para o dia 8, as próximas passam para 22 de dezembro e 5 de janeiro.
