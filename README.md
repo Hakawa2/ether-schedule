@@ -21,4 +21,4 @@ Em **Representantes**, o master pode excluir um cadastro pendente ou ativo. A ex
 
 O catálogo é público. As lojas criadas no painel aparecem nele após a conclusão do cadastro. Em **Eventos**, representantes e master podem criar séries semanais ou quinzenais da própria loja após concluir seu cadastro. O master também consulta as etapas de todas as lojas. O Supabase Cron recompõe a janela de próximas etapas a cada hora.
 
-A home mostra as próximas etapas. As páginas em `/lojas/:slug` mostram também as etapas encerradas. Para confirmar presença, informe nick e e-mail no modal da etapa. Para cancelar antes do início da etapa, selecione o nick e informe o mesmo e-mail. A lista pública mostra apenas os nicks.
+A home e as páginas em `/lojas/:slug` mostram as próximas etapas da semana em São Paulo, de domingo a sábado. As páginas das lojas mostram também o histórico de etapas encerradas. Para confirmar presença, informe nick e e-mail no modal da etapa. Para cancelar antes do início da etapa, selecione o nick e informe o mesmo e-mail. A lista pública mostra apenas os nicks.

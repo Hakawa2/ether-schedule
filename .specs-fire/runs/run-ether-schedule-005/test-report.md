@@ -14,3 +14,9 @@ status: passed
 | Supabase remoto | Migration aplicada. A agenda respondeu com a chave pública e uma inscrição fictícia em etapa inexistente retornou bloqueio. O banco confirmou a leitura pública dos nicks e a ausência de leitura direta da tabela por visitantes ou usuários autenticados. |
 
 A criação e o cancelamento positivos foram exercitados com dados fictícios nos testes locais. Nenhuma inscrição real foi criada no projeto remoto.
+
+## Ajuste da agenda semanal e participantes
+
+- O Postgres isolado confirmou inclusão de sábado à noite, exclusão de domingo à meia-noite da semana seguinte, preservação do histórico e retorno da contagem por etapa.
+- O Chromium confirmou a ação **Ver participantes**, a atualização da contagem após inscrição e cancelamento e a leitura dos nicks no painel sem formulário de inscrição.
+- O build e os seis testes passaram. A migration semanal foi aplicada ao Supabase e a página remota retornou somente etapas dentro do limite da semana, com a contagem pública.

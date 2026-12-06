@@ -18,3 +18,7 @@ checkpoint: plan
 ## Verificação
 
 Validar cadastro anônimo acima da oitava posição, repetição, cancelamento, bloqueio após o começo da etapa, privacidade, filtro por loja e histórico.
+
+## Ajuste da agenda semanal e participantes
+
+Limitar as próximas etapas ao sábado da semana corrente no fuso de São Paulo, mantendo o histórico. Usar a contagem pública por etapa para identificar cards com participantes e reutilizar o modal de nicks no site e em modo de consulta no painel.

@@ -19,6 +19,7 @@ export interface EventStage {
   store_name: string
   starts_on: string
   starts_time: string
+  starts_at: string
   title: string
   description: string
   price_cents: number

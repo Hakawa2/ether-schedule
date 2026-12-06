@@ -1,3 +1,4 @@
+import { StageRegistrationButton } from '@/agenda/stage-registration-button'
 import { CalendarPlus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -133,12 +134,15 @@ export function EventsPanel({ client, master, store }: { client: AppClient; mast
                   {stage.prizes && <p className="mt-1 whitespace-pre-wrap break-words">Premiações: {stage.prizes}</p>}
                 </details>}
               </div>
-              {canManage && stage.store_id === store.id && stage.status === 'scheduled' && (
-                <Button variant="outline" size="sm" className="justify-self-start" disabled={!!editor} onClick={() => {
-                  setEditor({ kind: 'stage', stage })
-                  setNotice('')
-                }}>Remarcar</Button>
-              )}
+              <div className="flex flex-wrap items-start gap-2">
+                <StageRegistrationButton client={client} stage={{ ...stage, open: stage.status === 'scheduled' }} readOnly />
+                {canManage && stage.store_id === store.id && stage.status === 'scheduled' && (
+                  <Button variant="outline" size="sm" className="justify-self-start" disabled={!!editor} onClick={() => {
+                    setEditor({ kind: 'stage', stage })
+                    setNotice('')
+                  }}>Remarcar</Button>
+                )}
+              </div>
             </li>)}
           </ul> : <p className="text-sm text-muted-foreground">Nenhuma etapa encontrada.</p>)}
           {calendar && (page > 0 || calendar.has_more) && <div className="flex flex-wrap gap-2">

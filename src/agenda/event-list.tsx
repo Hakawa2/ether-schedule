@@ -15,7 +15,7 @@ export function EventList({ client, slug, past = false }: { client: AppClient; s
   const [response, setResponse] = useState<{ key: string; data: PublicEventPage | null }>()
   const key = `${page}:${revision}`
   const result = response?.key === key ? response.data : undefined
-  const heading = past ? 'Histórico' : 'Próximas etapas'
+  const heading = past ? 'Histórico' : 'Próximas etapas desta semana'
 
   useEffect(() => {
     const controller = new AbortController()
@@ -41,7 +41,7 @@ export function EventList({ client, slug, past = false }: { client: AppClient; s
         <Button variant="outline" onClick={() => setRevision((current) => current + 1)}>Tentar novamente</Button>
       </div>}
       {result?.stages.length === 0 && <p className="text-sm text-muted-foreground">
-        {past ? 'Nenhuma etapa encerrada.' : 'Nenhuma etapa agendada.'}
+        {past ? 'Nenhuma etapa encerrada.' : 'Nenhuma etapa agendada até sábado.'}
       </p>}
       {!!result?.stages.length && <ul className="grid gap-3">
         {result.stages.map((stage) => <li key={stage.id}>
@@ -52,7 +52,7 @@ export function EventList({ client, slug, past = false }: { client: AppClient; s
                 {!slug && <a className="text-sm text-muted-foreground underline underline-offset-4"
                   href={`/lojas/${stage.store_slug}`}>{stage.store_name}</a>}
               </div>
-              <StageRegistrationButton client={client} stage={stage} />
+              <StageRegistrationButton client={client} stage={stage} initialCount={stage.participant_count} />
             </CardHeader>
             <CardContent className="flex flex-col gap-2 text-sm">
               <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">

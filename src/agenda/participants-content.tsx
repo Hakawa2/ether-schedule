@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import type { AppClient } from '@/lib/supabase'
 import { registrationSchema } from './registration-schema'
-import type { PublicStage, StageParticipants } from './types'
+import type { RegistrationStage, StageParticipants } from './types'
 
 type RegistrationMode = 'register' | 'cancel'
 
@@ -87,7 +87,12 @@ function RegistrationForm({ client, stageId, nicks, mode, onSaved, onClosed }: {
   )
 }
 
-export function ParticipantsContent({ client, stage }: { client: AppClient; stage: PublicStage }) {
+export function ParticipantsContent({ client, stage, readOnly, onCountChange }: {
+  client: AppClient
+  stage: RegistrationStage
+  readOnly: boolean
+  onCountChange: (count: number) => void
+}) {
   const [result, setResult] = useState<StageParticipants>()
   const [failed, setFailed] = useState(false)
   const [notice, setNotice] = useState('')
@@ -110,13 +115,16 @@ export function ParticipantsContent({ client, stage }: { client: AppClient; stag
         const { data, error } = await client.rpc('public_stage_participants', { event_id: id }).abortSignal(controller.signal)
         if (controller.signal.aborted) return
         setFailed(!!error || !data)
-        if (!error && data) setResult(data)
+        if (!error && data) {
+          setResult(data)
+          onCountChange(data.nicks.length)
+        }
       } catch {
         if (!controller.signal.aborted) setFailed(true)
       }
     })()
     return () => controller.abort()
-  }, [client, id, revision])
+  }, [client, id, onCountChange, revision])
 
   return (
     <div className="grid gap-4">
@@ -133,7 +141,7 @@ export function ParticipantsContent({ client, stage }: { client: AppClient; stag
             {nicks.map((nick) => <li className="break-words py-0.5" key={nick}>{nick}</li>)}
           </ol> : <p className="text-sm text-muted-foreground">Ainda não há participantes.</p>}
         </section>
-        {open && !failed ? <>
+        {!readOnly && open && !failed ? <>
           <RegistrationForm key={mode} client={client} stageId={id} nicks={nicks} mode={mode} onSaved={(message) => {
             setNotice(message)
             if (mode === 'cancel') setMode('register')

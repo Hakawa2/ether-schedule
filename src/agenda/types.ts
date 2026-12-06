@@ -1,16 +1,20 @@
-export interface PublicStage {
+export interface RegistrationStage {
   id: string
-  number: number
   title: string
+  starts_at: string
+  store_name: string
+  open: boolean
+}
+
+export interface PublicStage extends RegistrationStage {
+  participant_count: number
+  number: number
   description: string
   price_cents: number
   prizes: string
   starts_on: string
   starts_time: string
-  starts_at: string
-  store_name: string
   store_slug: string
-  open: boolean
 }
 
 export interface PublicEventPage {
