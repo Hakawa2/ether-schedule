@@ -1,6 +1,6 @@
 ---
 id: acesso
-title: Acesso dos representantes
+title: Login dos representantes em /admin
 intent: agenda-ether
 complexity: high
 mode: validate
@@ -9,21 +9,23 @@ depends_on: [base]
 created: 2026-12-05
 ---
 
-# Work Item: Acesso dos representantes
+# Work Item: Login dos representantes em /admin
 
 ## Description
 
-Autenticar representantes por link de e-mail e limitar as alterações à loja autorizada.
+Criar a rota `/admin` com login por e-mail e senha e proteger o acesso às funções administrativas.
 
 ## Acceptance Criteria
 
-- [ ] Apenas representantes autorizados acessam o painel da loja correspondente.
+- [ ] Um visitante que abre `/admin` vê o formulário de e-mail e senha.
+- [ ] Um representante autorizado entra com credenciais válidas, inclusive no primeiro acesso, quando ainda precisa cadastrar sua loja.
+- [ ] Credenciais inválidas e contas sem autorização não liberam acesso ao painel.
 - [ ] As políticas RLS impedem alterações por visitantes e entre lojas mesmo quando a API é chamada diretamente.
 - [ ] A consulta pública das lojas continua disponível.
 
 ## Technical Notes
 
-(none)
+Definir no desenho do item como as contas dos representantes serão criadas e autorizadas para o primeiro acesso.
 
 ## Dependencies
 

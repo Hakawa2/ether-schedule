@@ -7,6 +7,7 @@ workspace:
   type: greenfield
   structure: monolith
   autonomy_bias: balanced
+  run_scope_preference: single
 intents:
   - id: agenda-ether
     title: Agenda Éther
@@ -14,18 +15,18 @@ intents:
     work_items:
       - id: base
         title: Base do app e das lojas
-        status: pending
+        status: completed
         complexity: medium
         mode: confirm
         depends_on: []
       - id: acesso
-        title: Acesso dos representantes
+        title: Login dos representantes em /admin
         status: pending
         complexity: high
         mode: validate
         depends_on: [base]
       - id: recorrencia
-        title: Painel e recorrência das etapas
+        title: Cadastro da loja e das etapas em /admin
         status: pending
         complexity: high
         mode: validate
