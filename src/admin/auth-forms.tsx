@@ -1,33 +1,15 @@
 import type { AppClient } from '@/lib/supabase'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowLeft, ArrowRight, CalendarDays } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowRight, Eye, EyeOff, KeyRound, LockKeyhole, Mail, ShieldUser } from 'lucide-react'
+import { useEffect, useRef, useState, type ComponentProps } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { ButtonProgressIcon } from '@/components/ui/button-progress-icon'
+import { Card, CardContent } from '@/components/ui/card'
 import { FieldGroup } from '@/components/ui/field'
 import { firstLoginSchema, loginSchema } from './schemas'
 import { FormField, FormNotice } from './form-field'
 import { representativeRequest } from './representative-request'
-
-export function AuthLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <main className="grid min-h-dvh lg:grid-cols-[minmax(22rem,0.85fr)_1fr]">
-      <aside className="flex flex-col overflow-hidden border-b bg-card p-6 sm:p-10 lg:border-r lg:border-b-0 lg:p-14">
-        <a href="/" className="inline-flex w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="size-4" /> Voltar à agenda
-        </a>
-        <div className="mt-12 lg:mt-auto">
-          <CalendarDays className="mb-4 size-6 text-primary" aria-hidden="true" />
-          <p className="text-4xl font-semibold tracking-tight sm:text-5xl">Agenda Éther</p>
-          <p className="mt-3 text-sm text-muted-foreground">Administração de lojas e eventos</p>
-        </div>
-        <div aria-hidden="true" className="admin-calendar mt-12 hidden h-40 lg:block" />
-      </aside>
-      <div className="grid place-items-center px-5 py-10 sm:px-10 lg:py-20">{children}</div>
-    </main>
-  )
-}
 
 export const passwordSetupPath = '/admin/definir-senha'
 export const passwordExistsMessage = 'Esta conta já possui senha. Entre com seu e-mail e senha.'
@@ -35,13 +17,53 @@ export const passwordExistsMessage = 'Esta conta já possui senha. Entre com seu
 export function LoginForm({ client, message }: { client: AppClient | null; message?: string }) {
   const [firstLogin, setFirstLogin] = useState(false)
   const [activated, setActivated] = useState(false)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const hasNavigated = useRef(false)
+  const Icon = firstLogin ? KeyRound : ShieldUser
 
-  return firstLogin
-    ? <FirstLoginForm client={client} onBack={() => setFirstLogin(false)} onDone={() => {
-      setActivated(true)
-      setFirstLogin(false)
-    }} />
-    : <SignInForm client={client} message={message} activated={activated} onFirstLogin={() => setFirstLogin(true)} />
+  useEffect(() => {
+    if (hasNavigated.current) heading.current?.focus()
+  }, [firstLogin])
+
+  function navigateToFirstLogin(value: boolean) {
+    hasNavigated.current = true
+    setFirstLogin(value)
+  }
+
+  return (
+    <div className="grid min-w-0 gap-6">
+      <header className="grid justify-items-center gap-2 text-center">
+        <span className="grid size-11 place-items-center rounded-sm border bg-surface-container-high text-secondary">
+          <Icon className="size-5" aria-hidden="true" />
+        </span>
+        <h1 ref={heading} tabIndex={-1} className="type-headline-lg">
+          {firstLogin ? 'Primeiro login' : 'Entrar no painel'}
+        </h1>
+        <p className="type-body-md text-on-surface-variant">
+          {firstLogin
+            ? 'Use o e-mail cadastrado e o código recebido do administrador para definir sua senha.'
+            : 'Acesse a Agenda Éther com sua conta de administrador ou representante.'}
+        </p>
+      </header>
+      {firstLogin
+        ? <FirstLoginForm client={client} onBack={() => navigateToFirstLogin(false)} onDone={() => {
+          setActivated(true)
+          navigateToFirstLogin(false)
+        }} />
+        : <SignInForm client={client} message={message} activated={activated} onFirstLogin={() => navigateToFirstLogin(true)} />}
+    </div>
+  )
+}
+
+function PasswordField(props: Omit<ComponentProps<typeof FormField>, 'type' | 'icon' | 'endAction'>) {
+  const [visible, setVisible] = useState(false)
+  const Icon = visible ? EyeOff : Eye
+  return <FormField {...props} type={visible ? 'text' : 'password'} icon={LockKeyhole}
+    autoCapitalize="none" autoCorrect="off" spellCheck={false}
+    endAction={<Button type="button" variant="ghost" size="icon"
+      aria-label={visible ? 'Ocultar senha' : 'Mostrar senha'} onClick={() => setVisible(!visible)}>
+      <Icon aria-hidden="true" />
+    </Button>} />
 }
 
 function SignInForm({ client, message, activated, onFirstLogin }: {
@@ -66,28 +88,26 @@ function SignInForm({ client, message, activated, onFirstLogin }: {
   })
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader>
-        <CardTitle className="text-2xl"><h1>Entrar no painel</h1></CardTitle>
-        <CardDescription>Acesse com a sua conta de administrador ou representante.</CardDescription>
-      </CardHeader>
-      <CardContent>
+    <Card>
+      <CardContent className="grid gap-4 sm:px-6">
         <form noValidate onSubmit={submit}>
           <FieldGroup>
             {(errors.root?.message || message) && <FormNotice error>{errors.root?.message ?? message}</FormNotice>}
-            {activated && <FormNotice>Senha definida. Entre com seu e-mail e senha.</FormNotice>}
+            {activated && <FormNotice tone="success">Senha definida. Entre com seu e-mail e senha.</FormNotice>}
             {!client && <FormNotice>O acesso ao painel ainda não foi configurado.</FormNotice>}
-            <FormField label="E-mail" type="email" autoComplete="username" required
+            <FormField label="E-mail" icon={Mail} type="email" autoComplete="username" required
               error={errors.email?.message} {...register('email')} />
-            <FormField label="Senha" type="password" autoComplete="current-password" required
+            <PasswordField label="Senha" autoComplete="current-password" required
               error={errors.password?.message} {...register('password')} />
-            <Button disabled={isSubmitting || !client} type="submit" className="w-full">
-              {isSubmitting ? 'Entrando…' : 'Entrar'} <ArrowRight data-icon="inline-end" />
+            <Button disabled={isSubmitting || !client} aria-busy={isSubmitting} type="submit" className="w-full">
+              Entrar <ButtonProgressIcon pending={isSubmitting} icon={ArrowRight} position="end" />
             </Button>
           </FieldGroup>
         </form>
-        <Button type="button" variant="outline" className="mt-3 w-full"
-          disabled={!client || isSubmitting} onClick={onFirstLogin}>Primeiro login</Button>
+        <div className="grid justify-items-center gap-1 border-t pt-4 text-center">
+          <p className="type-body-md text-on-surface-variant">Recebeu um código de acesso?</p>
+          <Button type="button" variant="link" disabled={!client || isSubmitting} onClick={onFirstLogin}>Primeiro login</Button>
+        </div>
       </CardContent>
     </Card>
   )
@@ -109,27 +129,26 @@ function FirstLoginForm({ client, onBack, onDone }: {
   })
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader>
-        <CardTitle className="text-2xl"><h1>Primeiro login</h1></CardTitle>
-        <CardDescription>Use o código recebido do administrador para definir sua senha.</CardDescription>
-      </CardHeader>
-      <CardContent>
+    <Card>
+      <CardContent className="grid gap-4 sm:px-6">
         <form noValidate onSubmit={submit}>
           <FieldGroup>
-            <FormField label="E-mail" type="email" autoComplete="username" required
+            <FormField label="E-mail" icon={Mail} type="email" autoComplete="username" required
               error={errors.email?.message} {...register('email')} />
             <FormField label="Código de acesso" autoComplete="one-time-code" autoCapitalize="characters"
+              className="font-mono tracking-wider uppercase" hint="Código de uso único de seis caracteres."
               spellCheck={false} maxLength={6} required error={errors.code?.message} {...register('code')} />
-            <FormField label="Nova senha" type="password" autoComplete="new-password" required
+            <PasswordField label="Nova senha" autoComplete="new-password" required
               error={errors.password?.message} {...register('password')} />
             {errors.root?.message && <FormNotice error>{errors.root.message}</FormNotice>}
-            <Button type="submit" disabled={!client || isSubmitting}>
-              {isSubmitting ? 'Salvando…' : 'Definir senha'}
+            <Button type="submit" className="w-full" disabled={!client || isSubmitting} aria-busy={isSubmitting}>
+              <ButtonProgressIcon pending={isSubmitting} /> Definir senha
             </Button>
           </FieldGroup>
         </form>
-        <Button type="button" variant="ghost" disabled={isSubmitting} className="mt-3" onClick={onBack}>Voltar ao login</Button>
+        <div className="grid justify-items-center border-t pt-4">
+          <Button type="button" variant="link" disabled={isSubmitting} onClick={onBack}>Voltar ao login</Button>
+        </div>
       </CardContent>
     </Card>
   )

@@ -1,4 +1,5 @@
 import type { PublicEventPage, StageParticipants } from '@/agenda/types'
+import type { StoreHours } from '@/agenda/store-details'
 import type { EventCalendar } from '@/admin/events-types'
 import type { AdminStore, Directory, Profile } from '@/admin/types'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
@@ -9,6 +10,14 @@ export type Store = {
   name: string
   logo_url: string | null
   logo_path: string | null
+  banner_path: string | null
+  address: string | null
+  phone: string | null
+  social_links: string[]
+  hours: StoreHours[] | null
+  color_primary: string | null
+  color_secondary: string | null
+  color_text: string | null
 }
 
 type Database = {

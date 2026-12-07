@@ -55,6 +55,16 @@ test('shop drafts can be incomplete; publication requires only name, address and
   assert.equal(completeStoreSchema.safeParse(shop).success, true)
 })
 
+test('normalizes 24-hour store inputs and rejects unreadable profile palettes', () => {
+  const shop = { name: 'Loja', address: 'Endereço da loja', slug: '', phone: '', socialLinks: '',
+    hours: weekdays.map(() => ({ closed: false, opens: '830', closes: '1805' })) }
+  assert.deepEqual(completeStoreSchema.parse(shop).hours[0], { closed: false, opens: '08:30', closes: '18:05' })
+  assert.equal(storeSchema.safeParse({ ...shop, colors: { primary: '#14532D', secondary: '#FFFFFF', text: '#101010' } }).success, true)
+  assert.equal(storeSchema.safeParse({ ...shop, colors: { primary: '#FEFEFE', secondary: '#FFFFFF', text: '#101010' } }).success, false)
+  assert.equal(storeSchema.safeParse({ ...shop, colors: { primary: 'red', secondary: '', text: '' } }).success, false)
+  assert.equal(storeSchema.safeParse({ ...shop, hours: shop.hours.map(day => ({ ...day, opens: '2400' })) }).success, false)
+})
+
 
 test('event series validates cadence, time, actual calendar dates and decimal prices', () => {
   const event = { title: 'Série quinzenal', cadence: '14', firstOn: '2028-02-29',

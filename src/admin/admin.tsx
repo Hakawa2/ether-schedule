@@ -1,9 +1,12 @@
 import { CalendarDays, LogOut, Store, UsersRound } from 'lucide-react'
 import { useEffect, useState, type MouseEvent } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { ButtonProgressIcon } from '@/components/ui/button-progress-icon'
+import { ThemeToggle } from '@/components/theme-toggle'
 import { cn } from '@/lib/utils'
 import { supabase } from '@/lib/supabase'
-import { AuthLayout, LoginForm, passwordExistsMessage, passwordSetupPath } from './auth-forms'
+import { LoginForm, passwordExistsMessage, passwordSetupPath } from './auth-forms'
+import { AuthLayout, AuthSkeleton } from './auth-layout'
 import { FormNotice } from './form-field'
 import { MasterPanel } from './master-panel'
 import { EventsPanel } from './events-panel'
@@ -128,13 +131,15 @@ export function Admin() {
       <FormNotice error>{access.state === 'denied' ? 'Sua conta não tem acesso ao painel administrativo.'
         : 'Não foi possível verificar seu acesso ao painel.'}</FormNotice>
       {signOutError && <FormNotice error>Não foi possível sair. Tente novamente.</FormNotice>}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {access.state === 'error' && <Button onClick={() => setVersion((current) => current + 1)}>Tentar novamente</Button>}
-        <Button disabled={signingOut} variant="outline" onClick={() => void signOut()}>Sair da conta</Button>
+        <Button disabled={signingOut} aria-busy={signingOut} variant="outline" onClick={() => void signOut()}>
+          <ButtonProgressIcon pending={signingOut} /> Sair da conta
+        </Button>
       </div>
     </div></AuthLayout>
   } else if (!ready) {
-    content = <AuthLayout><p role="status" className="text-muted-foreground">Verificando acesso…</p></AuthLayout>
+    content = <AuthSkeleton label="Verificando acesso…" />
   } else if (isSetup && invitationError) {
     content = <AuthLayout><div className="flex w-full max-w-md flex-col gap-4">
       <FormNotice error>Peça um código ao administrador para usar a opção Primeiro login.</FormNotice>
@@ -144,13 +149,17 @@ export function Admin() {
     content = <AuthLayout><div className="flex w-full max-w-md flex-col gap-4">
       <FormNotice error>{passwordExistsMessage}</FormNotice>
       {signOutError && <FormNotice error>Não foi possível sair. Tente novamente.</FormNotice>}
-      <Button disabled={signingOut} variant="outline" onClick={() => void signOut()}>Voltar ao login</Button>
+      <Button disabled={signingOut} aria-busy={signingOut} variant="outline" onClick={() => void signOut()}>
+        <ButtonProgressIcon pending={signingOut} /> Voltar ao login
+      </Button>
     </div></AuthLayout>
   } else if (ready.profile.role === 'representatives' && !ready.profile.ready) {
     content = <AuthLayout><div className="flex w-full max-w-md flex-col gap-4">
       <FormNotice>Volte ao login e use o código fornecido pelo administrador para definir a senha.</FormNotice>
       {signOutError && <FormNotice error>Não foi possível sair. Tente novamente.</FormNotice>}
-      <Button disabled={signingOut} variant="outline" onClick={() => void signOut()}>Voltar ao login</Button>
+      <Button disabled={signingOut} aria-busy={signingOut} variant="outline" onClick={() => void signOut()}>
+        <ButtonProgressIcon pending={signingOut} /> Voltar ao login
+      </Button>
     </div></AuthLayout>
   } else {
     const master = ready.profile.role === 'master'
@@ -169,9 +178,9 @@ export function Admin() {
     const ownStore = !master || current.href === '/admin/minha-loja'
 
     content = <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr]">
-      <aside className="flex flex-col gap-5 border-b bg-card p-5 lg:sticky lg:top-0 lg:h-dvh lg:border-r lg:border-b-0">
-        <a href="/" className="inline-flex w-fit items-center gap-2 font-semibold tracking-tight">
-          <CalendarDays className="size-5 text-primary" /> Agenda Éther
+      <aside className="flex flex-col gap-4 border-b bg-card p-4 lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:border-r lg:border-b-0">
+        <a href="/" className="inline-flex min-h-11 w-fit items-center gap-2 font-heading font-semibold tracking-tight">
+          <CalendarDays className="size-5 text-link" aria-hidden="true" /> Agenda Éther
         </a>
         <nav aria-label="Painel administrativo" className="flex flex-wrap gap-1 lg:flex-col">
           {nav.map(({ href, label, icon: Icon }) => <a key={href} href={href}
@@ -181,15 +190,18 @@ export function Admin() {
             <Icon data-icon="inline-start" /> {label}
           </a>)}
         </nav>
-        <div className="mt-auto flex items-center justify-between gap-2 border-t pt-4 lg:flex-wrap">
-          <span className="min-w-0 truncate text-sm text-muted-foreground">{ready.profile.name}</span>
-          <Button size="sm" variant="ghost" onClick={() => void signOut()} disabled={signingOut}>
-            <LogOut data-icon="inline-start" /> Sair
-          </Button>
+        <div className="mt-auto flex flex-col items-start gap-2 border-t pt-4">
+          <ThemeToggle />
+          <div className="flex w-full items-center justify-between gap-2">
+            <span className="min-w-0 truncate text-sm text-muted-foreground">{ready.profile.name}</span>
+            <Button size="sm" variant="ghost" onClick={() => void signOut()} disabled={signingOut} aria-busy={signingOut}>
+              <ButtonProgressIcon pending={signingOut} icon={LogOut} /> Sair
+            </Button>
+          </div>
         </div>
         {signOutError && <FormNotice error>Não foi possível sair. Tente novamente.</FormNotice>}
       </aside>
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-5 sm:p-8 lg:p-12">
+      <main className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-6 p-4 sm:p-8 lg:p-12">
         <header>
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
             {!ownStore || events ? current.label : completed ? ready.store?.name : 'Cadastro da loja'}
@@ -208,5 +220,5 @@ export function Admin() {
     </div>
   }
 
-  return <div className="dark admin-theme min-h-dvh bg-background text-foreground">{content}</div>
+  return <div className="min-h-dvh bg-background text-foreground">{content}</div>
 }

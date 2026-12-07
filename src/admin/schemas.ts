@@ -1,4 +1,8 @@
 import { z } from 'zod'
+import { normalizeStoreTime, storeTimePattern } from '../agenda/store-details'
+import { storePaletteError } from '../agenda/store-profile-colors'
+
+export { weekdays } from '../agenda/store-details'
 
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email({ error: 'Informe um e-mail válido.' })),
@@ -22,9 +26,20 @@ export const inviteSchema = z.object({
   ),
 })
 
-export const weekdays = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo']
-const time = /^([01][0-9]|2[0-3]):[0-5][0-9]$/
-const daySchema = z.object({ closed: z.boolean(), opens: z.string(), closes: z.string() })
+const storeTime = z.string().transform(normalizeStoreTime)
+const daySchema = z.object({ closed: z.boolean(), opens: storeTime, closes: storeTime }).superRefine((day, context) => {
+  if (day.closed) return
+  for (const field of ['opens', 'closes'] as const) {
+    if (day[field] && !storeTimePattern.test(day[field])) {
+      context.addIssue({ code: 'custom', path: [field], message: 'Informe uma hora entre 00:00 e 23:59.' })
+    }
+  }
+})
+const profileColors = z.object({ primary: z.string().trim(), secondary: z.string().trim(), text: z.string().trim() })
+  .superRefine((colors, context) => {
+    const message = storePaletteError(colors)
+    if (message) context.addIssue({ code: 'custom', message })
+  })
 
 export const storeSchema = z.object({
   name: z.string().trim(),
@@ -36,13 +51,14 @@ export const storeSchema = z.object({
     (link) => z.url({ protocol: /^https?$/ }).safeParse(link).success,
   ), 'Informe links HTTP ou HTTPS, um por linha.'),
   hours: z.array(daySchema).length(7),
+  colors: profileColors.optional(),
 })
 
 export const completeStoreSchema = storeSchema.extend({
   name: storeSchema.shape.name.min(1, 'Informe o nome da loja.'),
   address: storeSchema.shape.address.min(1, 'Informe o endereço.'),
   hours: z.array(daySchema.refine(({ closed, opens, closes }) =>
-    closed || (time.test(opens) && time.test(closes) && opens < closes),
+    closed || (storeTimePattern.test(opens) && storeTimePattern.test(closes) && opens < closes),
   { error: 'Informe horários válidos ou marque o dia como fechado.' })).length(7),
 })
 

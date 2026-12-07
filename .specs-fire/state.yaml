@@ -78,16 +78,173 @@ intents:
     work_items:
       - id: replicar-horarios
         title: Replicar horários de funcionamento
-        status: pending
+        status: completed
         complexity: medium
         mode: confirm
         depends_on: []
+        run_id: run-ether-schedule-012
+        completed_at: 2026-12-07T02:47:10.154Z
       - id: perfil-e-previa-da-loja
         title: Prévia e personalização do perfil da loja
-        status: pending
+        status: completed
         complexity: high
         mode: validate
         depends_on: []
+        run_id: run-ether-schedule-011
+        completed_at: 2026-12-07T02:47:10.016Z
+  - id: layout-agenda-ether
+    title: Layout da Agenda Éther
+    status: in_progress
+    work_items:
+      - id: base-visual-e-temas
+        title: Base visual e temas
+        status: completed
+        complexity: medium
+        mode: confirm
+        depends_on: []
+        run_id: run-ether-schedule-007
+        completed_at: 2026-12-06T23:29:34.857Z
+      - id: agenda-publica-e-lojas
+        title: Agenda pública e páginas das lojas
+        status: completed
+        complexity: medium
+        mode: confirm
+        depends_on:
+          - base-visual-e-temas
+        run_id: run-ether-schedule-008
+        completed_at: 2026-12-06T23:39:27.521Z
+      - id: carrosseis-da-agenda-publica
+        title: Carrosséis no layout responsivo da agenda pública
+        status: completed
+        complexity: medium
+        mode: confirm
+        depends_on:
+          - agenda-publica-e-lojas
+        run_id: run-ether-schedule-009
+        completed_at: 2026-12-06T23:51:35.065Z
+      - id: inscricoes-e-acesso
+        title: Inscrições e acesso
+        status: completed
+        complexity: medium
+        mode: confirm
+        depends_on:
+          - base-visual-e-temas
+        run_id: run-ether-schedule-006
+        completed_at: 2026-12-06T23:11:27.478Z
+      - id: painel-administrativo
+        title: Layout do painel administrativo
+        status: pending
+        complexity: medium
+        mode: confirm
+        depends_on:
+          - base-visual-e-temas
+      - id: validacao-em-navegador
+        title: Validação responsiva e de acessibilidade
+        status: pending
+        complexity: medium
+        mode: confirm
+        depends_on:
+          - agenda-publica-e-lojas
+          - carrosseis-da-agenda-publica
+          - inscricoes-e-acesso
+          - painel-administrativo
+  - id: alternancia-de-tema
+    title: Alternância de tema por botão
+    status: in_progress
+    work_items:
+      - id: botao-claro-escuro
+        title: Botão de alternância claro e escuro
+        status: completed
+        complexity: medium
+        mode: confirm
+        depends_on: []
+        run_id: run-ether-schedule-010
+        completed_at: 2026-12-06T23:55:55.995Z
+  - id: estados-de-carregamento
+    title: Estados de carregamento da Agenda Éther
+    status: in_progress
+    work_items:
+      - id: shimmer-de-paginas-e-componentes
+        title: Shimmer em páginas e componentes
+        status: completed
+        complexity: medium
+        mode: confirm
+        depends_on: []
+        run_id: run-ether-schedule-014
+        completed_at: 2026-12-07T03:15:35.662Z
+      - id: spinner-em-acoes-de-botao
+        title: Spinner em ações de botão
+        status: completed
+        complexity: medium
+        mode: confirm
+        depends_on: []
+        run_id: run-ether-schedule-013
+        completed_at: 2026-12-07T03:06:40.713Z
+  - id: refatoracao-visual-stitch
+    title: Refatoração visual da Agenda Éther a partir do Stitch
+    status: in_progress
+    work_items:
+      - id: base-obsidian-brasa-e-temas
+        title: Base visual Obsidian Brasa e temas claro e escuro
+        status: completed
+        complexity: medium
+        mode: confirm
+        depends_on: []
+        run_id: run-ether-schedule-015
+        completed_at: 2026-12-07T03:35:08.222Z
+      - id: agenda-publica-e-perfis
+        title: Refatorar agenda pública e perfis de loja
+        status: completed
+        complexity: medium
+        mode: confirm
+        depends_on:
+          - base-obsidian-brasa-e-temas
+        run_id: run-ether-schedule-017
+        completed_at: 2026-12-07T03:59:07.315Z
+      - id: acesso-e-dialogos-de-inscricao
+        title: Refatorar acesso e diálogos de inscrição
+        status: completed
+        complexity: medium
+        mode: confirm
+        depends_on:
+          - base-obsidian-brasa-e-temas
+        run_id: run-ether-schedule-016
+        completed_at: 2026-12-07T03:46:52.410Z
+      - id: alinhar-tokens-obsidian-brasa
+        title: Alinhar os tokens Obsidian Brasa e as superfícies da home ao Stitch
+        status: pending
+        complexity: medium
+        mode: confirm
+        depends_on:
+          - base-obsidian-brasa-e-temas
+          - agenda-publica-e-perfis
+          - acesso-e-dialogos-de-inscricao
+      - id: painel-e-gerenciamento-de-etapas
+        title: Refatorar navegação administrativa e gerenciamento de etapas
+        status: pending
+        complexity: medium
+        mode: confirm
+        depends_on:
+          - base-obsidian-brasa-e-temas
+      - id: cadastros-de-lojas-e-representantes
+        title: Refatorar cadastros de lojas e representantes
+        status: pending
+        complexity: medium
+        mode: confirm
+        depends_on:
+          - painel-e-gerenciamento-de-etapas
+          - agenda-publica-e-perfis
+      - id: validacao-visual-e-acessibilidade
+        title: Validar a refatoração visual e a acessibilidade
+        status: pending
+        complexity: medium
+        mode: confirm
+        depends_on:
+          - agenda-publica-e-perfis
+          - acesso-e-dialogos-de-inscricao
+          - alinhar-tokens-obsidian-brasa
+          - painel-e-gerenciamento-de-etapas
+          - cadastros-de-lojas-e-representantes
 runs:
   active:
     - id: run-ether-schedule-001
@@ -102,6 +259,18 @@ runs:
           current_checkpoint: plan
       current_item: acesso
       started: 2026-12-06T01:57:05.268Z
+    - id: run-ether-schedule-018
+      scope: single
+      work_items:
+        - id: alinhar-tokens-obsidian-brasa
+          intent: refatoracao-visual-stitch
+          mode: confirm
+          status: in_progress
+          current_phase: execute
+          checkpoint_state: approved
+          current_checkpoint: plan
+      current_item: alinhar-tokens-obsidian-brasa
+      started: 2026-12-07T04:11:38.315Z
   completed:
     - id: run-ether-schedule-002
       scope: single
@@ -135,3 +304,99 @@ runs:
           mode: validate
       started: 2026-12-06T02:54:18.203Z
       completed: 2026-12-06T03:01:35.170Z
+    - id: run-ether-schedule-006
+      scope: single
+      work_items:
+        - id: inscricoes-e-acesso
+          intent: layout-agenda-ether
+          mode: confirm
+      started: 2026-12-06T23:04:19.687Z
+      completed: 2026-12-06T23:11:27.478Z
+    - id: run-ether-schedule-007
+      scope: single
+      work_items:
+        - id: base-visual-e-temas
+          intent: layout-agenda-ether
+          mode: confirm
+      started: 2026-12-06T23:19:01.665Z
+      completed: 2026-12-06T23:29:34.857Z
+    - id: run-ether-schedule-008
+      scope: single
+      work_items:
+        - id: agenda-publica-e-lojas
+          intent: layout-agenda-ether
+          mode: confirm
+      started: 2026-12-06T23:31:10.030Z
+      completed: 2026-12-06T23:39:27.521Z
+    - id: run-ether-schedule-009
+      scope: single
+      work_items:
+        - id: carrosseis-da-agenda-publica
+          intent: layout-agenda-ether
+          mode: confirm
+      started: 2026-12-06T23:44:00.908Z
+      completed: 2026-12-06T23:51:35.065Z
+    - id: run-ether-schedule-010
+      scope: single
+      work_items:
+        - id: botao-claro-escuro
+          intent: alternancia-de-tema
+          mode: confirm
+      started: 2026-12-06T23:52:45.996Z
+      completed: 2026-12-06T23:55:55.995Z
+    - id: run-ether-schedule-011
+      scope: single
+      work_items:
+        - id: perfil-e-previa-da-loja
+          intent: experiencia-das-lojas
+          mode: validate
+      started: 2026-12-06T23:59:42.069Z
+      completed: 2026-12-07T02:47:10.016Z
+    - id: run-ether-schedule-012
+      scope: single
+      work_items:
+        - id: replicar-horarios
+          intent: experiencia-das-lojas
+          mode: confirm
+      started: 2026-12-06T23:59:42.204Z
+      completed: 2026-12-07T02:47:10.154Z
+    - id: run-ether-schedule-013
+      scope: single
+      work_items:
+        - id: spinner-em-acoes-de-botao
+          intent: estados-de-carregamento
+          mode: confirm
+      started: 2026-12-07T03:00:27.510Z
+      completed: 2026-12-07T03:06:40.713Z
+    - id: run-ether-schedule-014
+      scope: single
+      work_items:
+        - id: shimmer-de-paginas-e-componentes
+          intent: estados-de-carregamento
+          mode: confirm
+      started: 2026-12-07T03:09:02.193Z
+      completed: 2026-12-07T03:15:35.662Z
+    - id: run-ether-schedule-015
+      scope: single
+      work_items:
+        - id: base-obsidian-brasa-e-temas
+          intent: refatoracao-visual-stitch
+          mode: confirm
+      started: 2026-12-07T03:24:14.801Z
+      completed: 2026-12-07T03:35:08.222Z
+    - id: run-ether-schedule-016
+      scope: single
+      work_items:
+        - id: acesso-e-dialogos-de-inscricao
+          intent: refatoracao-visual-stitch
+          mode: confirm
+      started: 2026-12-07T03:39:03.605Z
+      completed: 2026-12-07T03:46:52.410Z
+    - id: run-ether-schedule-017
+      scope: single
+      work_items:
+        - id: agenda-publica-e-perfis
+          intent: refatoracao-visual-stitch
+          mode: confirm
+      started: 2026-12-07T03:50:36.103Z
+      completed: 2026-12-07T03:59:07.315Z

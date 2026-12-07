@@ -1,46 +1,51 @@
-import { lazy, Suspense, useRef, useState, type MouseEvent } from 'react'
+import { useCallback, useRef, useState, type MouseEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import type { AppClient } from '@/lib/supabase'
+import { cn } from '@/lib/utils'
+import { StageRegistration, type RegistrationView } from './stage-registration'
 import type { RegistrationStage } from './types'
 
-const RegistrationDialog = lazy(() => import('./stage-registration').then((module) => ({ default: module.StageRegistration })))
-
-export function StageRegistrationButton({ client, stage, initialCount, readOnly = false }: {
+export function StageRegistrationButton({ client, stage, initialCount, readOnly = false, className }: {
   client: AppClient
   stage: RegistrationStage
   initialCount?: number
   readOnly?: boolean
+  className?: string
 }) {
-  const [used, setUsed] = useState(false)
+  const [view, setView] = useState<RegistrationView>()
   const [open, setOpen] = useState(false)
-  const [count, setCount] = useState(initialCount)
+  const [confirmedCount, setConfirmedCount] = useState<number>()
+  const [closed, setClosed] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
-  const registrationButton = useRef<HTMLButtonElement>(null)
-  const canRegister = stage.open && !readOnly
+  const participantsButton = useRef<HTMLButtonElement>(null)
+  const count = confirmedCount ?? initialCount
+  const canRegister = stage.open && !closed && !readOnly
+  const markClosed = useCallback(() => setClosed(true), [])
 
-  function show(event: MouseEvent<HTMLButtonElement>) {
+  function show(event: MouseEvent<HTMLButtonElement>, nextView: RegistrationView) {
     trigger.current = event.currentTarget
-    setUsed(true)
+    setView(nextView)
     setOpen(true)
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {canRegister && <Button ref={registrationButton} size="sm" aria-haspopup="dialog"
-        onClick={show}>Inscrever-se</Button>}
-      {(!canRegister || !!count) && <Button variant="outline" size="sm" aria-haspopup="dialog"
-        onClick={show}>
-        Ver participantes{count === undefined ? '' : ` (${count})`}
-      </Button>}
-      {used && <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Abrindo participantes…</p>}>
-        <RegistrationDialog client={client} stage={stage} open={open} readOnly={readOnly}
-          container={trigger.current?.closest<HTMLElement>('.admin-theme')}
-          onCountChange={setCount} onOpenChange={setOpen} onCloseFocus={(event) => {
+    <div className={cn('flex flex-wrap items-center gap-2', className)}>
+      {canRegister && <Button className="min-h-11" aria-haspopup="dialog"
+        onClick={(event) => show(event, 'register')}>Inscrever-se</Button>}
+      <Button ref={participantsButton} variant="ghost" className="min-h-11" aria-haspopup="dialog"
+        onClick={(event) => show(event, 'participants')}>
+        Inscritos{count === undefined ? '' : <> <span className="type-mono-sm">({count})</span></>}
+      </Button>
+      {view && (
+        <StageRegistration client={client} stage={stage} open={open} readOnly={readOnly}
+          initialView={view} stageClosed={closed}
+          onCountChange={setConfirmedCount} onStageClosed={markClosed}
+          onOpenChange={setOpen} onCloseFocus={(event) => {
             event.preventDefault()
-            const target = trigger.current?.isConnected ? trigger.current : registrationButton.current
+            const target = trigger.current?.isConnected ? trigger.current : participantsButton.current
             target?.focus()
           }} />
-      </Suspense>}
+      )}
     </div>
   )
 }

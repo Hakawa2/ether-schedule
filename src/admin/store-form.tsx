@@ -1,14 +1,18 @@
+import { StoreProfile } from '@/agenda/store-profile'
+import { defaultStoreProfileColors, storeColorKeys, storePaletteError } from '@/agenda/store-profile-colors'
 import type { AppClient } from '@/lib/supabase'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Check, ImagePlus, Store } from 'lucide-react'
-import { useId, useState, type FormEvent } from 'react'
-import { useForm, useWatch, type Control, type UseFormRegister } from 'react-hook-form'
+import { Check, Store } from 'lucide-react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useForm, useWatch, type Control, type UseFormReturn } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
+import { ButtonProgressIcon } from '@/components/ui/button-progress-icon'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { FormField, FormNotice } from './form-field'
 import { completeStoreSchema, splitLinks, storeSchema, weekdays, type StoreValues } from './schemas'
+import { StoreHoursFields } from './store-hours-fields'
 
 import type { AdminStore } from './types'
 
@@ -24,58 +28,99 @@ function defaultValues(store: AdminStore | null): StoreValues {
     phone: store?.phone ?? '',
     socialLinks: store?.social_links.join('\n') ?? '',
     hours: store?.hours ?? weekdays.map(() => ({ closed: false, opens: '', closes: '' })),
+    colors: { primary: store?.color_primary ?? '', secondary: store?.color_secondary ?? '', text: store?.color_text ?? '' },
   }
 }
 
-function DayHours({ index, control, register }: {
-  index: number
-  control: Control<StoreValues>
-  register: UseFormRegister<StoreValues>
-}) {
-  const closed = useWatch({ control, name: `hours.${index}.closed` })
-  const day = weekdays[index]
-  return (
-    <div className="grid gap-2 border-b py-3 last:border-0 sm:grid-cols-[1fr_7rem_7rem] sm:items-center">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="min-w-28 text-sm font-medium">{day}</span>
-        <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <input type="checkbox" className="accent-primary" {...register(`hours.${index}.closed`)} /> Fechado
-        </label>
-      </div>
-      <div className="grid grid-cols-2 gap-2 sm:contents">
-        <Input type="time" aria-label={day + ' abertura'} disabled={closed} {...register(`hours.${index}.opens`)} />
-        <Input type="time" aria-label={day + ' fechamento'} disabled={closed} {...register(`hours.${index}.closes`)} />
-      </div>
-    </div>
-  )
-}
-
-function ImageField({ label, current, onChange }: { label: string; current: string | null; onChange: (file?: File) => void }) {
+function ImageField({ label, onChange }: { label: string; onChange: (file?: File) => void }) {
   const id = useId()
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <div className="grid min-h-24 place-items-center overflow-hidden rounded-lg border bg-background">
-        {current ? <img src={current} alt={label + ' atual'} className="h-24 max-w-full object-contain" />
-          : <ImagePlus aria-hidden="true" className="size-6 text-muted-foreground" />}
-      </div>
       <Input id={id} type="file" accept="image/jpeg,image/png,image/webp"
         onChange={(event) => onChange(event.currentTarget.files?.[0])} />
     </Field>
   )
 }
 
+function useLocalImage(file?: File) {
+  const [image, setImage] = useState<{ file: File; url: string }>()
+  useEffect(() => {
+    if (!file || !imageExtensions.has(file.type) || file.size > 2_097_152) return
+    const url = URL.createObjectURL(file)
+    setImage({ file, url })
+    return () => URL.revokeObjectURL(url)
+  }, [file])
+  return image?.file === file ? image?.url : undefined
+}
+
+function StoreFormPreview({ control, files, logo, banner }: {
+  control: Control<StoreValues>
+  files: Partial<Record<MediaKind, File>>
+  logo: string | null
+  banner: string | null
+}) {
+  const [name, address, phone, socialLinks, hours, colors] = useWatch({
+    control, name: ['name', 'address', 'phone', 'socialLinks', 'hours', 'colors'],
+  })
+  const localLogo = useLocalImage(files.logo)
+  const localBanner = useLocalImage(files.banner)
+  return (
+    <section id="previa-da-loja" tabIndex={-1} aria-label="Prévia do perfil" className="flex scroll-mt-4 flex-col gap-2">
+      <h2 className="font-semibold">Prévia do perfil</h2>
+      <p className="text-sm text-muted-foreground">Veja suas alterações antes de salvar.</p>
+      <StoreProfile preview name={name.trim() || 'Sua loja'} address={address.trim()} phone={phone.trim()}
+        socialLinks={splitLinks(socialLinks)} hours={hours} colors={colors} logo={localLogo ?? logo} banner={localBanner ?? banner} />
+    </section>
+  )
+}
+
+const colorFields = {
+  primary: 'Cor primária',
+  secondary: 'Cor secundária',
+  text: 'Cor do texto',
+}
+
+function StoreColorFields({ form, error }: {
+  form: Pick<UseFormReturn<StoreValues>, 'control' | 'register' | 'setValue'>
+  error?: string
+}) {
+  const colors = useWatch({ control: form.control, name: 'colors' })
+  const errorId = useId()
+  const message = colors ? storePaletteError(colors) : error
+  return (
+    <FieldSet aria-describedby={message ? errorId : undefined}>
+      <FieldLegend>Cores do perfil</FieldLegend>
+      <FieldDescription>Use #RRGGBB ou abra o seletor de cor. Campos vazios usam as cores do tema.</FieldDescription>
+      <FieldGroup className="grid gap-3 lg:grid-cols-3">
+        {storeColorKeys.map((key) => {
+          const label = colorFields[key]
+          const sample = defaultStoreProfileColors.light[key]
+          const value = colors?.[key]?.trim() ?? ''
+          return <FormField key={key} label={label} maxLength={7} placeholder={sample}
+            spellCheck={false} {...form.register(`colors.${key}`)}
+            suffix={<Input type="color" aria-label={`Escolher ${label.toLowerCase()}`}
+              className="size-11 shrink-0 p-1" value={/^#[\da-f]{6}$/i.test(value) ? value : sample}
+              onChange={(event) => form.setValue(`colors.${key}`, event.currentTarget.value, { shouldDirty: true, shouldValidate: true })} />} />
+        })}
+      </FieldGroup>
+      {message && <FieldError id={errorId}>{message}</FieldError>}
+    </FieldSet>
+  )
+}
+
 export function StoreForm({ client, store, onSaved }: {
   client: AppClient; store: AdminStore | null; onSaved: (store: AdminStore) => void
 }) {
-  const { register, control, handleSubmit, reset, setError, setFocus,
-    formState: { errors, isSubmitting } } = useForm({
+  const form = useForm({
     resolver: zodResolver(storeSchema),
     defaultValues: defaultValues(store),
   })
+  const { register, control, handleSubmit, reset, setError, setFocus, formState: { errors, isSubmitting } } = form
   const [files, setFiles] = useState<Partial<Record<MediaKind, File>>>({})
   const [fileKey, setFileKey] = useState(0)
   const [feedback, setFeedback] = useState('')
+  const [savingDraft, setSavingDraft] = useState(false)
   const storage = client.storage.from('store-media')
 
   function image(path: string | null | undefined, legacy?: string | null) {
@@ -83,8 +128,13 @@ export function StoreForm({ client, store, onSaved }: {
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
+    if (isSubmitting) {
+      event.preventDefault()
+      return
+    }
     const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null
     const finish = !!store?.completed || submitter?.value !== 'draft'
+    setSavingDraft(!finish)
 
     void handleSubmit(async (values) => {
       setFeedback('')
@@ -140,6 +190,9 @@ export function StoreForm({ client, store, onSaved }: {
             name: values.name, slug: values.slug, address: values.address, phone: values.phone,
             hours: values.hours.map((day) => day.closed ? { closed: true, opens: '', closes: '' } : day),
             social_links: splitLinks(values.socialLinks),
+              color_primary: values.colors?.primary ?? '',
+              color_secondary: values.colors?.secondary ?? '',
+              color_text: values.colors?.text ?? '',
             ...paths,
           },
           expected_revision: saved.revision,
@@ -172,6 +225,7 @@ export function StoreForm({ client, store, onSaved }: {
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><Store className="size-4" /> Dados da loja</CardTitle>
         <CardDescription>Nome, endereço e horário de funcionamento são obrigatórios para publicar.</CardDescription>
+        <a href="#previa-da-loja" className="inline-flex min-h-11 w-fit items-center text-link underline underline-offset-4">Ver prévia do perfil</a>
       </CardHeader>
       <CardContent>
         <form noValidate onSubmit={submit}>
@@ -179,12 +233,7 @@ export function StoreForm({ client, store, onSaved }: {
             <FormField label="Nome da loja" required {...register('name')} error={errors.name?.message} />
             <FormField label="Endereço" autoComplete="street-address" required {...register('address')}
               error={errors.address?.message} />
-            <FieldSet>
-              <FieldLegend>Horário de funcionamento</FieldLegend>
-              <FieldDescription>Informe abertura e fechamento para cada dia ou marque como fechado.</FieldDescription>
-              <div>{weekdays.map((day, index) => <DayHours key={day} index={index} control={control} register={register} />)}</div>
-              {errors.root?.hours?.message && <FieldError>{errors.root.hours.message}</FieldError>}
-            </FieldSet>
+            <StoreHoursFields form={form} error={errors.root?.hours?.message} />
             <FormField label="Slug" hint={store?.published
               ? 'Se ficar em branco, o endereço público atual será mantido.'
               : 'Se ficar em branco, usamos o nome para gerar o endereço público.'}
@@ -194,7 +243,7 @@ export function StoreForm({ client, store, onSaved }: {
               <FieldLabel htmlFor="store-social-links">Redes sociais</FieldLabel>
               <textarea id="store-social-links" rows={3} aria-invalid={!!errors.socialLinks}
                 aria-describedby="store-social-help"
-                className="resize-y rounded-lg border border-input bg-transparent p-3 text-sm focus-visible:outline-2 focus-visible:outline-ring"
+                className="resize-y rounded-md border border-input bg-surface-container-lowest p-3"
                 {...register('socialLinks')} />
               <FieldDescription id="store-social-help">Um link por linha.</FieldDescription>
               {errors.socialLinks?.message && <FieldError>{errors.socialLinks.message}</FieldError>}
@@ -203,21 +252,25 @@ export function StoreForm({ client, store, onSaved }: {
               <FieldLegend>Imagens</FieldLegend>
               <FieldDescription>Arquivos JPEG, PNG ou WebP de até 2 MB ficam públicos pelo link após o envio.</FieldDescription>
               <FieldGroup className="grid sm:grid-cols-2" key={fileKey}>
-                <ImageField label="Logo" current={image(store?.logo_path, store?.logo_url)}
+                <ImageField label="Logo"
                   onChange={(file) => setFiles((current) => ({ ...current, logo: file }))} />
-                <ImageField label="Banner" current={image(store?.banner_path)}
+                <ImageField label="Banner"
                   onChange={(file) => setFiles((current) => ({ ...current, banner: file }))} />
               </FieldGroup>
             </FieldSet>
-            {feedback && <FormNotice>{feedback}</FormNotice>}
+            <StoreColorFields form={form} error={errors.colors?.message} />
+            <StoreFormPreview control={control} files={files}
+              logo={image(store?.logo_path, store?.logo_url)} banner={image(store?.banner_path)} />
+            {feedback && <FormNotice tone="success">{feedback}</FormNotice>}
             {errors.root?.save?.message && <FormNotice error>{errors.root.save.message}</FormNotice>}
             <div className="flex flex-wrap gap-2">
-              <Button type="submit" value="finish" disabled={isSubmitting}>
-                <Check data-icon="inline-start" />
-                {isSubmitting ? 'Salvando…' : store?.completed ? 'Salvar alterações' : 'Concluir cadastro'}
+              <Button type="submit" value="finish" disabled={isSubmitting} aria-busy={isSubmitting && !savingDraft}>
+                <ButtonProgressIcon pending={isSubmitting && !savingDraft} icon={Check} />
+                {store?.completed ? 'Salvar alterações' : 'Concluir cadastro'}
               </Button>
-              {!store?.completed && <Button type="submit" value="draft" variant="outline" disabled={isSubmitting}>
-                Salvar rascunho
+              {!store?.completed && <Button type="submit" value="draft" variant="outline" disabled={isSubmitting}
+                aria-busy={isSubmitting && savingDraft}>
+                <ButtonProgressIcon pending={isSubmitting && savingDraft} /> Salvar rascunho
               </Button>}
             </div>
           </FieldGroup>

@@ -1,0 +1,171 @@
+:root {
+    color-scheme: light;
+    --surface: #f7f1e8;
+    --surface-container-lowest: #efe6d9;
+    --surface-container-low: #fffbf5;
+    --surface-container: #fff9f0;
+    --surface-container-high: #fffdf8;
+    --surface-container-highest: #eee2d3;
+    --on-surface: #2a211c;
+    --on-surface-variant: #645043;
+
+    --primary: #863a00;
+    --on-primary: #fff9f0;
+    --primary-container: #a64b00;
+    --on-primary-container: #fff9f0;
+    --primary-container-pressed: #783600;
+    --secondary: #7d4f17;
+    --on-secondary: #fff9f0;
+    --secondary-container: #f4e4d2;
+    --on-secondary-container: #573415;
+    --tertiary: #7a5818;
+    --on-tertiary: #fff9f0;
+
+    --error: #8f2828;
+    --on-error: #fff9f0;
+    --error-container: #fbe8e2;
+    --on-error-container: #8f2828;
+    --success: #166043;
+    --on-success: #fffdf8;
+    --success-container: #e3f1e7;
+    --on-success-container: #166043;
+    --warning: #faedcb;
+    --on-warning: #694000;
+    --outline: #866e5e;
+    --outline-variant: #cbb5a4;
+    --scrim: #141316;
+
+    @variant dark {
+        color-scheme: dark;
+        --surface: #141316;
+        --surface-container-lowest: #0f0e11;
+        --surface-container-low: #1c1b1e;
+        --surface-container: #201f22;
+        --surface-container-high: #2b292d;
+        --surface-container-highest: #363437;
+        --on-surface: #e6e1e5;
+        --on-surface-variant: #dbc2b0;
+
+        --primary: #ffb77d;
+        --on-primary: #4d2600;
+        --primary-container: #d97707;
+        --on-primary-container: #141316;
+        --primary-container-pressed: #cc7107;
+        --secondary: #edbf70;
+        --on-secondary: #422c00;
+        --secondary-container: #3d2d21;
+        --on-secondary-container: #edbf70;
+        --tertiary: #e5b869;
+        --on-tertiary: #271900;
+
+        --error: #ffb4ab;
+        --on-error: #690005;
+        --error-container: #93000a;
+        --on-error-container: #ffdad6;
+        --success: #6ee7b7;
+        --on-success: #022c22;
+        --success-container: #064e3b;
+        --on-success-container: #a7f3d0;
+        --warning: #fcd34d;
+        --on-warning: #451a03;
+        --outline: #a38c7c;
+        --outline-variant: #554336;
+        --scrim: #000000;
+    }
+}
+
+@utility type-display-lg {
+    @apply font-heading;
+    font-size: 2.75rem;
+    line-height: 3.125rem;
+    font-weight: 700;
+    letter-spacing: 0.03125rem;
+}
+
+@utility type-display-lg-mobile {
+    @apply font-heading;
+    font-size: 1.875rem;
+    line-height: 2.25rem;
+    font-weight: 700;
+    letter-spacing: 0.015625rem;
+}
+
+@utility type-headline-lg {
+    @apply font-heading;
+    font-size: 1.75rem;
+    line-height: 2.125rem;
+    font-weight: 600;
+    letter-spacing: 0.015625rem;
+}
+
+@utility type-headline-md {
+    @apply font-heading;
+    font-size: 1.375rem;
+    line-height: 1.75rem;
+    font-weight: 600;
+    letter-spacing: 0.009375rem;
+}
+
+@utility type-title-lg {
+    @apply font-sans;
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+    letter-spacing: 0;
+}
+
+@utility type-title-md {
+    @apply font-sans;
+    font-size: 1rem;
+    line-height: 1.375rem;
+    font-weight: 600;
+    letter-spacing: 0;
+}
+
+@utility type-body-lg {
+    @apply font-sans;
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-weight: 400;
+    letter-spacing: 0;
+}
+
+@utility type-body-md {
+    @apply font-sans;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 400;
+    letter-spacing: 0;
+}
+
+@utility type-label-lg {
+    @apply font-sans;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    letter-spacing: 0.00625rem;
+}
+
+@utility type-label-sm {
+    @apply font-sans;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.015625rem;
+}
+
+@utility type-mono-md {
+    @apply font-mono tabular-nums;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    letter-spacing: 0;
+}
+
+@utility type-mono-sm {
+    @apply font-mono tabular-nums;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 500;
+    letter-spacing: 0;
+}

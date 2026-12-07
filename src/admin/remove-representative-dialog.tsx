@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { ButtonProgressIcon } from '@/components/ui/button-progress-icon'
 import type { AppClient } from '@/lib/supabase'
 import { FormNotice } from './form-field'
 import { representativeRequest } from './representative-request'
@@ -15,7 +16,6 @@ export function RemoveRepresentativeDialog({ client, person, onRemoved, onRetryN
   onRemoved: () => void
   onRetryNeeded: () => void
 }) {
-  const trigger = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string>()
@@ -45,11 +45,11 @@ export function RemoveRepresentativeDialog({ client, person, onRemoved, onRetryN
       if (nextOpen) setError(undefined)
     }}>
       <AlertDialogTrigger asChild>
-        <Button ref={trigger} variant="destructive" size="sm" aria-label={`${action} · ${person.name}`}>
+        <Button variant="destructive" size="sm" aria-label={`${action} · ${person.name}`}>
           {retry ? 'Concluir exclusão' : 'Excluir'}
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent container={trigger.current?.closest<HTMLElement>('.admin-theme')}>
+      <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{action}?</AlertDialogTitle>
           <AlertDialogDescription>
@@ -63,11 +63,11 @@ export function RemoveRepresentativeDialog({ client, person, onRemoved, onRetryN
         {error && <FormNotice error>{error}</FormNotice>}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>Cancelar</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" disabled={pending} onClick={(event) => {
+          <AlertDialogAction variant="destructive" disabled={pending} aria-busy={pending} onClick={(event) => {
             event.preventDefault()
             void remove()
           }}>
-            {pending ? 'Excluindo…' : action}
+            <ButtonProgressIcon pending={pending} /> {action}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

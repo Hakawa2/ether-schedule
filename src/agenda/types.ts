@@ -4,6 +4,7 @@ export interface RegistrationStage {
   starts_at: string
   store_name: string
   open: boolean
+  price_cents?: number
 }
 
 export interface PublicStage extends RegistrationStage {

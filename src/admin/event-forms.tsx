@@ -3,6 +3,7 @@ import { useId, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import type { z } from 'zod'
 import { Button } from '@/components/ui/button'
+import { ButtonProgressIcon } from '@/components/ui/button-progress-icon'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import type { AppClient } from '@/lib/supabase'
@@ -10,8 +11,8 @@ import { eventSeriesSchema, priceToCents, rescheduleEventSchema } from './event-
 import type { EventSeries, EventStage } from './events-types'
 import { FormField, FormNotice } from './form-field'
 
-export const eventSelectClass = 'h-8 rounded-lg border border-input bg-background px-2 text-sm focus-visible:outline-2 focus-visible:outline-ring'
-const textAreaClass = 'resize-y rounded-lg border border-input bg-transparent p-3 text-sm focus-visible:outline-2 focus-visible:outline-ring'
+export const eventSelectClass = 'rounded-md border border-input bg-surface-container-lowest px-2'
+const textAreaClass = 'resize-y rounded-md border border-input bg-surface-container-lowest p-3'
 
 interface FormActions {
   client: AppClient
@@ -93,7 +94,9 @@ export function EventSeriesForm({ client, series, onCancel, onSaved }: FormActio
             </Field>
             {errors.root?.message && <FormNotice error>{errors.root.message}</FormNotice>}
             <div className="flex flex-wrap gap-2">
-              <Button type="submit" disabled={isSubmitting}>{isSubmitting ? 'Salvando…' : 'Salvar série'}</Button>
+              <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
+                <ButtonProgressIcon pending={isSubmitting} /> Salvar série
+              </Button>
               <Button type="button" variant="outline" disabled={isSubmitting} onClick={onCancel}>Cancelar</Button>
             </div>
           </FieldGroup>
@@ -132,7 +135,9 @@ export function RescheduleEventForm({ client, stage, onCancel, onSaved }: FormAc
               hint="As próximas etapas da série passam a seguir esta data. As etapas anteriores permanecem no calendário." />
             {errors.root?.message && <FormNotice error>{errors.root.message}</FormNotice>}
             <div className="flex flex-wrap gap-2">
-              <Button type="submit" disabled={isSubmitting}>{isSubmitting ? 'Salvando…' : 'Confirmar remarcação'}</Button>
+              <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
+                <ButtonProgressIcon pending={isSubmitting} /> Confirmar remarcação
+              </Button>
               <Button type="button" variant="outline" disabled={isSubmitting} onClick={onCancel}>Cancelar</Button>
             </div>
           </FieldGroup>

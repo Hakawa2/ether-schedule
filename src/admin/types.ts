@@ -18,6 +18,9 @@ export interface AdminStore {
   hours: StoreValues['hours'] | null
   logo_path: string | null
   banner_path: string | null
+  color_primary: string | null
+  color_secondary: string | null
+  color_text: string | null
   completed: boolean
   revision: number
   published: boolean

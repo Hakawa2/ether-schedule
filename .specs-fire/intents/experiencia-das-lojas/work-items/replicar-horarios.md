@@ -4,7 +4,7 @@ title: Replicar horários de funcionamento
 intent: experiencia-das-lojas
 complexity: medium
 mode: confirm
-status: pending
+status: completed
 depends_on: []
 created: 2026-12-05
 ---
@@ -21,6 +21,7 @@ Melhorar a edição semanal com uma ação para copiar a configuração de um di
 - [ ] A cópia inclui abertura, fechamento e indicação de dia fechado. Os dias fora da seleção são preservados.
 - [ ] Cada dia pode ser ajustado depois da cópia. As alterações seguem as validações e o salvamento do formulário atual.
 - [ ] Os horários registrados anteriormente podem ser editados e usados como origem da cópia.
+- [ ] Abertura e fechamento usam 24 horas em `HH:mm`. A entrada `0830` é normalizada para `08:30`, independentemente do formato de hora do dispositivo.
 
 ## Technical Notes
 
